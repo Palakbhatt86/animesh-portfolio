@@ -210,8 +210,9 @@ export function createClusterCanvas(project, onTextureUpdate) {
 
   // Load custom images, videos, and embed thumbnails asynchronously
   const loadedMedia = {};
+  const videoElements = [];
 
-  tiles.forEach((tile, i) => {
+  tiles.slice(0, 6).forEach((tile, i) => {
     if (!tile || !tile.image) return;
     const parsed = parseMediaUrl(tile.image, tile.mediaType, tile.thumbnailUrl);
     if (parsed.type === 'video') {
@@ -220,8 +221,10 @@ export function createClusterCanvas(project, onTextureUpdate) {
       vid.muted = true;
       vid.loop = true;
       vid.playsInline = true;
+      vid.autoplay = true;
       vid.preload = 'auto';
       vid.src = parsed.url;
+      videoElements.push(vid);
       const drawFrame = () => {
         loadedMedia[i] = vid;
         renderAll(loadedMedia);
@@ -229,6 +232,9 @@ export function createClusterCanvas(project, onTextureUpdate) {
       };
       vid.addEventListener('loadeddata', () => {
         drawFrame();
+        vid.play().catch(() => {});
+      });
+      vid.addEventListener('canplay', () => {
         vid.play().catch(() => {});
       });
       vid.addEventListener('seeked', drawFrame);
@@ -244,5 +250,32 @@ export function createClusterCanvas(project, onTextureUpdate) {
     }
   });
 
-  return canvas;
+  const redrawVideos = () => {
+    if (videoElements.length === 0) return false;
+    let anyReady = false;
+    for (const v of videoElements) {
+      if (v.readyState >= 2) {
+        if (v.paused) v.play().catch(() => {});
+        anyReady = true;
+      }
+    }
+    if (anyReady) {
+      renderAll(loadedMedia);
+      if (onTextureUpdate) onTextureUpdate();
+      return true;
+    }
+    return false;
+  };
+
+  const dispose = () => {
+    videoElements.forEach((v) => {
+      try {
+        v.pause();
+        v.removeAttribute('src');
+        v.load();
+      } catch {}
+    });
+  };
+
+  return { canvas, hasVideos: videoElements.length > 0, redrawVideos, dispose };
 }

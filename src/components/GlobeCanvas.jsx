@@ -165,18 +165,19 @@ export default function GlobeCanvas({ projects, dimmed, onSelectProject }) {
       });
     }
 
-    // Create textures per unique project
-    const textures = safeProjects.map((proj) => {
+    // Create textures per unique project (with live looping video playback support)
+    const clusterEntries = safeProjects.map((proj) => {
       const texRef = { texture: null };
-      const canvas = createClusterCanvas(proj, () => {
+      const entry = createClusterCanvas(proj, () => {
         if (texRef.texture) texRef.texture.needsUpdate = true;
       });
-      const tex = new THREE.CanvasTexture(canvas);
+      const tex = new THREE.CanvasTexture(entry.canvas);
       tex.colorSpace = THREE.SRGBColorSpace;
       tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
       texRef.texture = tex;
-      return tex;
+      return { ...entry, texture: tex };
     });
+    const textures = clusterEntries.map((e) => e.texture);
 
     // Tight, taller 7 x 7 infinite toroidal grid with compact spacing between clusters
     const COLS = 7;
@@ -379,6 +380,13 @@ export default function GlobeCanvas({ projects, dimmed, onSelectProject }) {
         }
       }
 
+      // Refresh live looping video frames on the 3D globe (~30fps)
+      if (frameCount % 2 === 0) {
+        for (const entry of clusterEntries) {
+          if (entry.hasVideos) entry.redrawVideos();
+        }
+      }
+
       if (frameCount % 6 === 0) {
         setCoords({
           x: -72.923778 + offsetX * 3.17,
@@ -399,7 +407,10 @@ export default function GlobeCanvas({ projects, dimmed, onSelectProject }) {
       domEl.removeEventListener('wheel', onWheel);
       domEl.removeEventListener('pointerleave', onPointerLeave);
       window.removeEventListener('resize', onResize);
-      textures.forEach((t) => t.dispose());
+      clusterEntries.forEach((e) => {
+        e.dispose();
+        e.texture.dispose();
+      });
       clusterMeshes.forEach((m) => {
         m.geometry.dispose();
         m.material.dispose();
