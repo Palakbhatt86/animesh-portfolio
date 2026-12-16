@@ -132,7 +132,7 @@ export function createClusterCanvas(project, onTextureUpdate) {
   canvas.height = height;
   const ctx = canvas.getContext('2d');
 
-  const gap = 10;
+  const gap = 2;
   const radius = 0;
   const rowH = (height - gap) / 2;
   const halfW = (width - gap) / 2;
@@ -193,15 +193,10 @@ export function createClusterCanvas(project, onTextureUpdate) {
       ctx.fillStyle = gloss;
       ctx.fillRect(rect.x, rect.y, rect.w, rect.h);
 
-      // Luminous specular glass rim border (bright top-left, subtle bottom-right)
-      const rim = ctx.createLinearGradient(rect.x, rect.y, rect.x + rect.w, rect.y + rect.h);
-      rim.addColorStop(0, 'rgba(255, 255, 255, 0.48)');
-      rim.addColorStop(0.45, 'rgba(255, 255, 255, 0.16)');
-      rim.addColorStop(1, 'rgba(255, 255, 255, 0.26)');
-      ctx.strokeStyle = rim;
-      ctx.lineWidth = 2.5;
-      drawRoundedRect(ctx, rect.x + 1.25, rect.y + 1.25, rect.w - 2.5, rect.h - 2.5, radius - 1);
-      ctx.stroke();
+      // Crisp hairline edge border matching flush mosaic grid
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(rect.x + 0.5, rect.y + 0.5, rect.w - 1, rect.h - 1);
       ctx.restore();
     });
   };

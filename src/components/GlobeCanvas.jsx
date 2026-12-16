@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { createClusterCanvas } from '../lib/tileRenderer';
 
-const SPHERE_RADIUS = 16.2;
+const SPHERE_RADIUS = 18.5;
 
 // True 3D spherical globe projection positioned so the curved top crest emerges
 // right from underneath the floating Liquid Glass navbar while the left & right flanks
@@ -74,17 +74,17 @@ export default function GlobeCanvas({ projects, dimmed, onSelectProject }) {
     const scene = new THREE.Scene();
     scene.background = new THREE.Color('#181616');
     // Smooth horizon fog fading the distant top & side flanks into charcoal #181616
-    scene.fog = new THREE.Fog('#181616', 15.0, 29.5);
+    scene.fog = new THREE.Fog('#181616', 16.5, 32.0);
 
     const isMobile = width < 768;
     const camera = new THREE.PerspectiveCamera(isMobile ? 56 : 42, width / height, 0.1, 100);
-    // Pulled-back 3D spherical globe vantage positioned comfortably below the floating navbar
+    // Wide panoramic 3D globe vantage matching labs.griflan.com — globe sits below navbar with 2 clear rows & 3+ clusters across
     if (isMobile) {
-      camera.position.set(0, 8.8, 11.4);
-      camera.lookAt(0, -1.35, -0.6);
+      camera.position.set(0, 9.2, 12.2);
+      camera.lookAt(0, -1.15, -0.85);
     } else {
-      camera.position.set(0, 8.2, 10.2);
-      camera.lookAt(0, -1.25, -0.6);
+      camera.position.set(0, 8.6, 11.2);
+      camera.lookAt(0, -1.05, -0.85);
     }
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
@@ -179,15 +179,15 @@ export default function GlobeCanvas({ projects, dimmed, onSelectProject }) {
     });
     const textures = clusterEntries.map((e) => e.texture);
 
-    // Balanced taller 7 x 7 infinite toroidal grid with generous breathing space between clusters
+    // Panoramic 7 x 7 infinite toroidal grid with wide wireframe spacing between rows & columns
     const COLS = 7;
     const ROWS = 7;
     const CELL_W = 6.25;
-    const CELL_H = 4.55;
+    const CELL_H = 5.15;
     const SPAN_W = COLS * CELL_W;
     const SPAN_H = ROWS * CELL_H;
-    const CLUSTER_W = 4.35;
-    const CLUSTER_H = 2.65;
+    const CLUSTER_W = 4.25;
+    const CLUSTER_H = 2.45;
 
     const clusterMeshes = [];
     const clusterGroup = new THREE.Group();
@@ -220,16 +220,14 @@ export default function GlobeCanvas({ projects, dimmed, onSelectProject }) {
       }
     }
 
-    // Interactive state
+    // Interactive state — pure smooth left-to-right horizontal globe glide matching labs.griflan.com
     let offsetX = 0.0;
-    let offsetY = 1.25;
-    let velX = -0.0052;
-    let velY = -0.0036;
+    let offsetY = 2.35;
+    let velX = 0.01;
+    let velY = 0.0;
     let isDragging = false;
     let lastPointer = { x: 0, y: 0 };
     let totalDragDist = 0;
-    let camParallaxX = 0;
-    let camParallaxY = 0;
 
     const raycaster = new THREE.Raycaster();
     const pointerNDC = new THREE.Vector2(-10, -10);
@@ -300,11 +298,11 @@ export default function GlobeCanvas({ projects, dimmed, onSelectProject }) {
       camera.fov = mobile ? 56 : 42;
       camera.aspect = w / h;
       if (mobile) {
-        camera.position.set(0, 8.8, 11.4);
-        camera.lookAt(0, -1.35, -0.6);
+        camera.position.set(0, 9.2, 12.2);
+        camera.lookAt(0, -1.15, -0.85);
       } else {
-        camera.position.set(0, 8.2, 10.2);
-        camera.lookAt(0, -1.25, -0.6);
+        camera.position.set(0, 8.6, 11.2);
+        camera.lookAt(0, -1.05, -0.85);
       }
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
@@ -319,25 +317,14 @@ export default function GlobeCanvas({ projects, dimmed, onSelectProject }) {
       frameCount++;
 
       if (!isDragging) {
-        // Silky continuous drift emerging out from beneath the navbar; gently slows on hover for easy clicking
-        const hoverDamp = hoveredMesh ? 0.35 : 1.0;
-        const targetDriftX = -0.0052 * hoverDamp;
-        const targetDriftY = -0.0036 * hoverDamp;
-        velX = velX * 0.955 + targetDriftX * 0.045;
-        velY = velY * 0.955 + targetDriftY * 0.045;
+        // Smooth, steady left-to-right horizontal globe glide (gently slows on hover for easy clicking)
+        const hoverDamp = hoveredMesh ? 0.3 : 1.0;
+        const targetDriftX = 0.01 * hoverDamp;
+        const targetDriftY = 0.0;
+        velX = velX * 0.94 + targetDriftX * 0.06;
+        velY = velY * 0.92 + targetDriftY * 0.08;
         offsetX += velX;
         offsetY += velY;
-      }
-
-      // Subtle organic camera parallax responding to mouse position
-      const isMob = (container.clientWidth || window.innerWidth) < 768;
-      if (!isMob) {
-        const targetPX = pointerNDC.x > -2 ? pointerNDC.x * 0.48 : 0;
-        const targetPY = pointerNDC.x > -2 ? pointerNDC.y * 0.28 : 0;
-        camParallaxX += (targetPX - camParallaxX) * 0.04;
-        camParallaxY += (targetPY - camParallaxY) * 0.04;
-        camera.position.set(camParallaxX, 8.2 + camParallaxY, 10.2);
-        camera.lookAt(camParallaxX * 0.25, -1.25, -0.6);
       }
 
       updateGridLines(offsetX, offsetY);
@@ -389,8 +376,8 @@ export default function GlobeCanvas({ projects, dimmed, onSelectProject }) {
 
       if (frameCount % 6 === 0) {
         setCoords({
-          x: -72.923778 + offsetX * 3.17,
-          y: 61.914962 + offsetY * 3.17
+          x: -37.73585 - offsetX * 3.17,
+          y: 174.134838 + (offsetY - 2.35) * 3.17
         });
       }
 
