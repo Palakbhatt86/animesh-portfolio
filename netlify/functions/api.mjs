@@ -1,8 +1,11 @@
 import { handleApiRequest } from '../../api/handler.js';
 
+export const config = {
+  path: '/api/*'
+};
+
 export default async function handler(request) {
   const url = new URL(request.url);
-  // Normalize Netlify function path (/.netlify/functions/api/...) back to /api/...
   const normalizedPath = url.pathname.replace(/^\/\.netlify\/functions\/api/, '/api');
   const fullUrl = normalizedPath + url.search;
 
