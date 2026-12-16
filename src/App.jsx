@@ -29,19 +29,40 @@ const FALLBACK_DATA = {
     taglineRight: 'Crafting Visuals That Hit Hard',
     aboutHeading: 'ANIMESH KUMAR',
     aboutParagraphs: [
-      'Creative Motion Graphics & Graphic Designer with 4+ years of experience in motion design, graphic design, video editing, and visual communication.'
+      'Creative Motion Graphics & Graphic Designer with 4+ years of experience in motion design, graphic design, video editing, and visual communication.',
+      'Experienced in creating engaging promotional videos, brand identities, social media creatives, marketing campaigns, and AI-powered visual content for 8+ ambitious brands.',
+      'Combining kinetic storytelling in After Effects and Premiere Pro with sharp brand direction in Photoshop and Illustrator to build visuals that stop the scroll.'
     ],
     phone: '+91 9123179752',
     email: 'animesh913513@gmail.com',
     behance: 'https://www.behance.net/animeshk',
     behanceDisplay: 'www.behance.net/animeshk',
     location: 'Mumbai, India',
-    tickerItems: ['MOTION & GRAPHIC DESIGNER', '4+ YEARS EXPERIENCE']
+    tickerItems: [
+      'SENIOR MOTION GRAPHIC DESIGNER AT PURPLE FOX LEISURE',
+      '4+ YEARS IN MOTION DESIGN & VISUAL COMMUNICATION',
+      '8+ BRANDS SCALED WITH PROMOTIONAL VIDEOS & MOTION GRAPHICS',
+      'AI-POWERED CREATIVE CAMPAIGNS & VISUAL STORYTELLING',
+      'AFTER EFFECTS • PREMIERE PRO • PHOTOSHOP • ILLUSTRATOR'
+    ]
   },
   projects: [],
   experience: [],
   skills: [],
-  education: [],
+  education: [
+    {
+      id: 'edu-1',
+      degree: 'VFX Compositing & Editing',
+      institution: 'Arena Animation Institute, Andheri West (Mumbai)',
+      period: '2022 – 2024'
+    },
+    {
+      id: 'edu-2',
+      degree: 'Bachelor of Commerce',
+      institution: 'Yashwantrao Chavan Maharashtra Open University',
+      period: '2018 – 2022'
+    }
+  ],
   inquiries: []
 };
 

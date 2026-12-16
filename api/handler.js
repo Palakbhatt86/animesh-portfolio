@@ -19,19 +19,36 @@ const SUPABASE_URL = process.env.SUPABASE_URL || '';
 const SUPABASE_PUBLISHABLE_KEY = process.env.SUPABASE_PUBLISHABLE_KEY || '';
 const STORAGE_BUCKET = process.env.SUPABASE_STORAGE_BUCKET || 'media';
 
-const supabase =
-  SUPABASE_URL && SUPABASE_PUBLISHABLE_KEY
-    ? createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY)
-    : null;
+function getDatabaseUrl() {
+  if (process.env.DATABASE_URL) return process.env.DATABASE_URL;
+  const ref = process.env.SUPABASE_PROJECT_REF;
+  const pw = process.env.SUPABASE_DB_PASSWORD;
+  if (ref && pw) {
+    return `postgresql://postgres.${ref}:${encodeURIComponent(pw)}@aws-1-eu-west-1.pooler.supabase.com:5432/postgres`;
+  }
+  return '';
+}
 
-const pool = process.env.DATABASE_URL
-  ? new Pool({
-      connectionString: process.env.DATABASE_URL,
-      ssl: { rejectUnauthorized: false },
-      max: 6,
-      idleTimeoutMillis: 20000
-    })
-  : null;
+let cachedPool = null;
+function getPool() {
+  if (cachedPool) return cachedPool;
+  const dbUrl = getDatabaseUrl();
+  if (!dbUrl) return null;
+  cachedPool = new Pool({
+    connectionString: dbUrl,
+    ssl: { rejectUnauthorized: false },
+    max: 4,
+    idleTimeoutMillis: 15000,
+    connectionTimeoutMillis: 6000
+  });
+  return cachedPool;
+}
+
+function getSupabaseClient() {
+  const url = process.env.SUPABASE_URL || '';
+  const key = process.env.SUPABASE_PUBLISHABLE_KEY || '';
+  return url && key ? createClient(url, key) : null;
+}
 
 function ensureDirs() {
   if (!fs.existsSync(path.dirname(DATA_PATH))) {
@@ -224,10 +241,8 @@ export async function handleApiRequest(req, res) {
   const url = new URL(req.url, 'http://localhost');
   const pathname = url.pathname;
   const method = req.method || 'GET';
-
-  if (!pool) {
-    return sendJson(res, 500, { error: 'DATABASE_URL is not configured in .env' });
-  }
+  const pool = getPool();
+  const supabase = getSupabaseClient();
 
   try {
     // Public GET portfolio (live from Supabase Postgres, with automatic Supabase HTTPS REST fallback)
@@ -235,61 +250,66 @@ export async function handleApiRequest(req, res) {
       const { profile, education } = readStaticProfile();
       const authed = isAuthorized(req);
 
-      try {
-        const [projRes, expRes, skillsRes, inqRes, trashProj, trashExp, trashSkills, trashInq] = await Promise.all([
-          pool.query('SELECT id, slug, title, category, client, year, description, accent, tiles FROM public.projects WHERE deleted_at IS NULL ORDER BY sort_order ASC, created_at DESC'),
-          pool.query('SELECT id, role, company, period, bullets FROM public.experience WHERE deleted_at IS NULL ORDER BY sort_order ASC, created_at DESC'),
-          pool.query('SELECT id, name, category, level FROM public.skills WHERE deleted_at IS NULL ORDER BY sort_order ASC, created_at ASC'),
-          authed
-            ? pool.query('SELECT id, name, email, company, phone, budget, message, created_at AS "createdAt" FROM public.inquiries WHERE deleted_at IS NULL ORDER BY created_at DESC')
-            : Promise.resolve({ rows: [] }),
-          authed
-            ? pool.query('SELECT id, slug, title, category, client, year, deleted_at AS "deletedAt" FROM public.projects WHERE deleted_at IS NOT NULL ORDER BY deleted_at DESC')
-            : Promise.resolve({ rows: [] }),
-          authed
-            ? pool.query('SELECT id, role, company, period, deleted_at AS "deletedAt" FROM public.experience WHERE deleted_at IS NOT NULL ORDER BY deleted_at DESC')
-            : Promise.resolve({ rows: [] }),
-          authed
-            ? pool.query('SELECT id, name, category, level, deleted_at AS "deletedAt" FROM public.skills WHERE deleted_at IS NOT NULL ORDER BY deleted_at DESC')
-            : Promise.resolve({ rows: [] }),
-          authed
-            ? pool.query('SELECT id, name, email, company, budget, deleted_at AS "deletedAt" FROM public.inquiries WHERE deleted_at IS NOT NULL ORDER BY deleted_at DESC')
-            : Promise.resolve({ rows: [] })
-        ]);
-
-        return sendJson(res, 200, {
-          profile,
-          education,
-          projects: projRes.rows,
-          experience: expRes.rows,
-          skills: skillsRes.rows,
-          inquiries: inqRes.rows,
-          trash: {
-            projects: trashProj.rows,
-            experience: trashExp.rows,
-            skills: trashSkills.rows,
-            inquiries: trashInq.rows
-          }
-        });
-      } catch (pgErr) {
-        if (supabase) {
-          const [p, e, s] = await Promise.all([
-            supabase.from('projects').select('id,slug,title,category,client,year,description,accent,tiles').is('deleted_at', null).order('sort_order', { ascending: true }),
-            supabase.from('experience').select('id,role,company,period,bullets').is('deleted_at', null).order('sort_order', { ascending: true }),
-            supabase.from('skills').select('id,name,category,level').is('deleted_at', null).order('sort_order', { ascending: true })
+      if (pool) {
+        try {
+          const [projRes, expRes, skillsRes, inqRes, trashProj, trashExp, trashSkills, trashInq] = await Promise.all([
+            pool.query('SELECT id, slug, title, category, client, year, description, accent, tiles FROM public.projects WHERE deleted_at IS NULL ORDER BY sort_order ASC, created_at DESC'),
+            pool.query('SELECT id, role, company, period, bullets FROM public.experience WHERE deleted_at IS NULL ORDER BY sort_order ASC, created_at DESC'),
+            pool.query('SELECT id, name, category, level FROM public.skills WHERE deleted_at IS NULL ORDER BY sort_order ASC, created_at ASC'),
+            authed
+              ? pool.query('SELECT id, name, email, company, phone, budget, message, created_at AS "createdAt" FROM public.inquiries WHERE deleted_at IS NULL ORDER BY created_at DESC')
+              : Promise.resolve({ rows: [] }),
+            authed
+              ? pool.query('SELECT id, slug, title, category, client, year, deleted_at AS "deletedAt" FROM public.projects WHERE deleted_at IS NOT NULL ORDER BY deleted_at DESC')
+              : Promise.resolve({ rows: [] }),
+            authed
+              ? pool.query('SELECT id, role, company, period, deleted_at AS "deletedAt" FROM public.experience WHERE deleted_at IS NOT NULL ORDER BY deleted_at DESC')
+              : Promise.resolve({ rows: [] }),
+            authed
+              ? pool.query('SELECT id, name, category, level, deleted_at AS "deletedAt" FROM public.skills WHERE deleted_at IS NOT NULL ORDER BY deleted_at DESC')
+              : Promise.resolve({ rows: [] }),
+            authed
+              ? pool.query('SELECT id, name, email, company, budget, deleted_at AS "deletedAt" FROM public.inquiries WHERE deleted_at IS NOT NULL ORDER BY deleted_at DESC')
+              : Promise.resolve({ rows: [] })
           ]);
+
           return sendJson(res, 200, {
             profile,
             education,
-            projects: p.data || [],
-            experience: e.data || [],
-            skills: s.data || [],
-            inquiries: [],
-            trash: { projects: [], experience: [], skills: [], inquiries: [] }
+            projects: projRes.rows,
+            experience: expRes.rows,
+            skills: skillsRes.rows,
+            inquiries: inqRes.rows,
+            trash: {
+              projects: trashProj.rows,
+              experience: trashExp.rows,
+              skills: trashSkills.rows,
+              inquiries: trashInq.rows
+            }
           });
+        } catch (pgErr) {
+          console.warn('Postgres query failed on GET /api/portfolio, trying Supabase REST:', pgErr.message);
         }
-        throw pgErr;
       }
+
+      if (supabase) {
+        const [p, e, s] = await Promise.all([
+          supabase.from('projects').select('id,slug,title,category,client,year,description,accent,tiles').is('deleted_at', null).order('sort_order', { ascending: true }),
+          supabase.from('experience').select('id,role,company,period,bullets').is('deleted_at', null).order('sort_order', { ascending: true }),
+          supabase.from('skills').select('id,name,category,level').is('deleted_at', null).order('sort_order', { ascending: true })
+        ]);
+        return sendJson(res, 200, {
+          profile,
+          education,
+          projects: p.data || [],
+          experience: e.data || [],
+          skills: s.data || [],
+          inquiries: [],
+          trash: { projects: [], experience: [], skills: [], inquiries: [] }
+        });
+      }
+
+      return sendJson(res, 500, { error: 'Neither DATABASE_URL nor SUPABASE_URL is configured' });
     }
 
     // Auth Login (Email + Password)
