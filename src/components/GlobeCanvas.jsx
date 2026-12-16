@@ -2,27 +2,26 @@ import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { createClusterCanvas } from '../lib/tileRenderer';
 
-const SPHERE_RADIUS = 16.5;
+const SPHERE_RADIUS = 16.2;
 
-// Exact labs.griflan.com cylindrical-horizon globe projection:
-// Horizontal rows stay cleanly level while curving smoothly away toward the top horizon,
-// and left/right flanks wrap gently back in depth so vertical meridians arch cleanly.
+// True 3D spherical globe projection positioned so the curved top crest emerges
+// right from underneath the floating Liquid Glass navbar while the left & right flanks
+// curve unmistakably around a physical 3D sphere.
 function projectToPlanetCrest(u, v) {
-  const maxTz = Math.PI * 0.46;
-  const tz = Math.max(-maxTz, Math.min(maxTz, v / SPHERE_RADIUS));
+  const maxAngle = Math.PI * 0.46;
+  const tx = Math.max(-maxAngle, Math.min(maxAngle, u / SPHERE_RADIUS));
+  const tz = Math.max(-maxAngle, Math.min(maxAngle, v / SPHERE_RADIUS));
 
+  const cosTx = Math.cos(tx);
+  const sinTx = Math.sin(tx);
   const cosTz = Math.cos(tz);
   const sinTz = Math.sin(tz);
 
-  // Subtle horizontal barrel wrap (keeps horizontal rows level, curves meridians at sides)
-  const sideAngle = Math.max(-1.15, Math.min(1.15, u / 19.0));
-  const x = 19.0 * Math.sin(sideAngle) * (0.9 + 0.1 * cosTz);
-  const sideDepth = 19.0 * (Math.cos(sideAngle) - 1) * 0.55;
+  const x = SPHERE_RADIUS * sinTx * cosTz;
+  const z = -SPHERE_RADIUS * sinTz;
+  const y = SPHERE_RADIUS * (cosTx * cosTz - 1);
 
-  const z = -SPHERE_RADIUS * sinTz + sideDepth;
-  const y = SPHERE_RADIUS * (cosTz - 1);
-
-  return { x, y, z, upDot: cosTz * Math.cos(sideAngle) };
+  return { x, y, z, upDot: cosTx * cosTz };
 }
 
 function buildCurvedTileGeometry(width, height, segX = 14, segY = 8) {
@@ -79,13 +78,13 @@ export default function GlobeCanvas({ projects, dimmed, onSelectProject }) {
 
     const isMobile = width < 768;
     const camera = new THREE.PerspectiveCamera(isMobile ? 54 : 38, width / height, 0.1, 100);
-    // Low sweeping horizon angle — top horizon sits right beneath the floating glass navbar
+    // True 3D spherical globe vantage — crest emerges directly from beneath the floating navbar
     if (isMobile) {
-      camera.position.set(0, 6.2, 9.2);
-      camera.lookAt(0, -2.15, -0.6);
+      camera.position.set(0, 7.4, 9.2);
+      camera.lookAt(0, -2.55, -0.35);
     } else {
-      camera.position.set(0, 5.2, 8.6);
-      camera.lookAt(0, -1.95, -0.9);
+      camera.position.set(0, 6.65, 7.6);
+      camera.lookAt(0, -2.5, -0.35);
     }
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
@@ -182,12 +181,12 @@ export default function GlobeCanvas({ projects, dimmed, onSelectProject }) {
     // Seamless 7 x 6 infinite toroidal grid with exact ~3-across editorial breathing room
     const COLS = 7;
     const ROWS = 6;
-    const CELL_W = 5.45;
-    const CELL_H = 4.65;
+    const CELL_W = 5.35;
+    const CELL_H = 4.25;
     const SPAN_W = COLS * CELL_W;
     const SPAN_H = ROWS * CELL_H;
-    const CLUSTER_W = 4.15;
-    const CLUSTER_H = 2.08;
+    const CLUSTER_W = 4.05;
+    const CLUSTER_H = 2.02;
 
     const clusterMeshes = [];
     const clusterGroup = new THREE.Group();
@@ -298,11 +297,11 @@ export default function GlobeCanvas({ projects, dimmed, onSelectProject }) {
       camera.fov = mobile ? 54 : 38;
       camera.aspect = w / h;
       if (mobile) {
-        camera.position.set(0, 6.2, 9.2);
-        camera.lookAt(0, -2.15, -0.6);
+        camera.position.set(0, 7.4, 9.2);
+        camera.lookAt(0, -2.55, -0.35);
       } else {
-        camera.position.set(0, 5.2, 8.6);
-        camera.lookAt(0, -1.95, -0.9);
+        camera.position.set(0, 6.65, 7.6);
+        camera.lookAt(0, -2.5, -0.35);
       }
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
