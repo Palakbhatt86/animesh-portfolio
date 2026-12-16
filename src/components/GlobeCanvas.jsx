@@ -74,17 +74,17 @@ export default function GlobeCanvas({ projects, dimmed, onSelectProject }) {
     const scene = new THREE.Scene();
     scene.background = new THREE.Color('#181616');
     // Smooth horizon fog fading the distant top & side flanks into charcoal #181616
-    scene.fog = new THREE.Fog('#181616', 11.8, 24.0);
+    scene.fog = new THREE.Fog('#181616', 15.0, 29.5);
 
     const isMobile = width < 768;
-    const camera = new THREE.PerspectiveCamera(isMobile ? 54 : 38, width / height, 0.1, 100);
-    // True 3D spherical globe vantage — crest emerges directly from beneath the floating navbar
+    const camera = new THREE.PerspectiveCamera(isMobile ? 56 : 42, width / height, 0.1, 100);
+    // Pulled-back 3D spherical globe vantage positioned comfortably below the floating navbar
     if (isMobile) {
-      camera.position.set(0, 7.4, 9.2);
-      camera.lookAt(0, -2.55, -0.35);
+      camera.position.set(0, 8.8, 11.4);
+      camera.lookAt(0, -1.35, -0.6);
     } else {
-      camera.position.set(0, 6.65, 7.6);
-      camera.lookAt(0, -2.5, -0.35);
+      camera.position.set(0, 8.2, 10.2);
+      camera.lookAt(0, -1.25, -0.6);
     }
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
@@ -297,14 +297,14 @@ export default function GlobeCanvas({ projects, dimmed, onSelectProject }) {
       const w = container.clientWidth || window.innerWidth;
       const h = container.clientHeight || window.innerHeight;
       const mobile = w < 768;
-      camera.fov = mobile ? 54 : 38;
+      camera.fov = mobile ? 56 : 42;
       camera.aspect = w / h;
       if (mobile) {
-        camera.position.set(0, 7.4, 9.2);
-        camera.lookAt(0, -2.55, -0.35);
+        camera.position.set(0, 8.8, 11.4);
+        camera.lookAt(0, -1.35, -0.6);
       } else {
-        camera.position.set(0, 6.65, 7.6);
-        camera.lookAt(0, -2.5, -0.35);
+        camera.position.set(0, 8.2, 10.2);
+        camera.lookAt(0, -1.25, -0.6);
       }
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
@@ -336,8 +336,8 @@ export default function GlobeCanvas({ projects, dimmed, onSelectProject }) {
         const targetPY = pointerNDC.x > -2 ? pointerNDC.y * 0.28 : 0;
         camParallaxX += (targetPX - camParallaxX) * 0.04;
         camParallaxY += (targetPY - camParallaxY) * 0.04;
-        camera.position.set(camParallaxX, 6.65 + camParallaxY, 7.6);
-        camera.lookAt(camParallaxX * 0.25, -2.5, -0.35);
+        camera.position.set(camParallaxX, 8.2 + camParallaxY, 10.2);
+        camera.lookAt(camParallaxX * 0.25, -1.25, -0.6);
       }
 
       updateGridLines(offsetX, offsetY);
