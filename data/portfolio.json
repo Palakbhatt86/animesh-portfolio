@@ -1,0 +1,648 @@
+{
+  "profile": {
+    "firstName": "Animesh",
+    "lastName": "Kumar",
+    "role": "Motion & Graphic Designer",
+    "taglineLeft": "Motion + Graphic + AI",
+    "taglineRight": "Crafting Visuals That Hit Hard",
+    "aboutHeading": "ANIMESH KUMAR",
+    "aboutParagraphs": [
+      "Creative Motion Graphics & Graphic Designer with 4+ years of experience in motion design, graphic design, video editing, and visual communication.",
+      "Experienced in creating engaging promotional videos, brand identities, social media creatives, marketing campaigns, and AI-powered visual content for 8+ ambitious brands.",
+      "Combining kinetic storytelling in After Effects and Premiere Pro with sharp brand direction in Photoshop and Illustrator to build visuals that stop the scroll."
+    ],
+    "phone": "+91 9123179752",
+    "email": "animesh913513@gmail.com",
+    "behance": "https://www.behance.net/animeshk",
+    "behanceDisplay": "www.behance.net/animeshk",
+    "location": "Mumbai, India",
+    "tickerItems": [
+      "SENIOR MOTION GRAPHIC DESIGNER AT PURPLE FOX LEISURE",
+      "4+ YEARS IN MOTION DESIGN & VISUAL COMMUNICATION",
+      "8+ BRANDS SCALED WITH PROMOTIONAL VIDEOS & MOTION GRAPHICS",
+      "AI-POWERED CREATIVE CAMPAIGNS & VISUAL STORYTELLING",
+      "AFTER EFFECTS • PREMIERE PRO • PHOTOSHOP • ILLUSTRATOR",
+      "VFX COMPOSITING & EDITING — ARENA ANIMATION MUMBAI",
+      "OPEN FOR BRAND CAMPAIGNS & MOTION COLLABORATIONS"
+    ]
+  },
+  "education": [
+    {
+      "id": "edu-1",
+      "degree": "VFX Compositing & Editing",
+      "institution": "Arena Animation Institute, Andheri West (Mumbai)",
+      "period": "2022 – 2024"
+    },
+    {
+      "id": "edu-2",
+      "degree": "Bachelor of Commerce",
+      "institution": "Yashwantrao Chavan Maharashtra Open University",
+      "period": "2018 – 2022"
+    }
+  ],
+  "experience": [
+    {
+      "id": "exp-1",
+      "role": "Senior Motion Graphic Designer",
+      "company": "Purple Fox Leisure Pvt. Ltd.",
+      "period": "Dec 2025 – Present",
+      "bullets": [
+        "Creating promotional videos, motion graphics, and digital marketing creatives for 8+ brands.",
+        "Developing engaging visual content for social media and brand promotions.",
+        "Producing AI-powered images, videos, and creative campaigns.",
+        "Managing multiple brand requirements while maintaining visual consistency."
+      ]
+    },
+    {
+      "id": "exp-2",
+      "role": "Motion Graphic Designer",
+      "company": "The Crimson Cape",
+      "period": "May 2025 – Dec 2025",
+      "bullets": [
+        "Created promotional videos, motion graphics, and social media content.",
+        "Worked on brand identity, product promotions, and marketing creatives.",
+        "Developed visual content for digital brand communication."
+      ]
+    },
+    {
+      "id": "exp-3",
+      "role": "Graphic Designer",
+      "company": "Cosmus Lifestyle Pvt. Ltd.",
+      "period": "April 2023 – May 2025",
+      "bullets": [
+        "Designed website banners, social media creatives, and promotional materials.",
+        "Handled product photo retouching, image editing, and colour correction.",
+        "Created product catalogues, A+ content, and marketing banners."
+      ]
+    }
+  ],
+  "skills": [
+    {
+      "id": "sk-1",
+      "name": "Motion Graphics & Animation",
+      "category": "CORE SKILLS",
+      "level": "Expert"
+    },
+    {
+      "id": "sk-2",
+      "name": "Graphic Design & Branding",
+      "category": "CORE SKILLS",
+      "level": "Expert"
+    },
+    {
+      "id": "sk-3",
+      "name": "Video Editing & Compositing",
+      "category": "CORE SKILLS",
+      "level": "Expert"
+    },
+    {
+      "id": "sk-4",
+      "name": "Social Media Creatives",
+      "category": "CORE SKILLS",
+      "level": "Expert"
+    },
+    {
+      "id": "sk-5",
+      "name": "Promotional Video Production",
+      "category": "CORE SKILLS",
+      "level": "Expert"
+    },
+    {
+      "id": "sk-6",
+      "name": "AI-Powered Content Creation",
+      "category": "CORE SKILLS",
+      "level": "Advanced"
+    },
+    {
+      "id": "sk-7",
+      "name": "Visual Storytelling",
+      "category": "CORE SKILLS",
+      "level": "Expert"
+    },
+    {
+      "id": "sk-8",
+      "name": "Photo Retouching & Image Editing",
+      "category": "CORE SKILLS",
+      "level": "Expert"
+    },
+    {
+      "id": "sk-9",
+      "name": "Social Media Design",
+      "category": "CORE SKILLS",
+      "level": "Expert"
+    },
+    {
+      "id": "sk-10",
+      "name": "Print Design",
+      "category": "CORE SKILLS",
+      "level": "Advanced"
+    },
+    {
+      "id": "sk-11",
+      "name": "Adobe Premiere Pro",
+      "category": "SOFTWARE SKILLS",
+      "level": "Expert"
+    },
+    {
+      "id": "sk-12",
+      "name": "Adobe After Effects",
+      "category": "SOFTWARE SKILLS",
+      "level": "Expert"
+    },
+    {
+      "id": "sk-13",
+      "name": "Adobe Photoshop",
+      "category": "SOFTWARE SKILLS",
+      "level": "Expert"
+    },
+    {
+      "id": "sk-14",
+      "name": "Adobe Illustrator",
+      "category": "SOFTWARE SKILLS",
+      "level": "Advanced"
+    }
+  ],
+  "projects": [
+    {
+      "id": "proj-1",
+      "slug": "purple-fox-brand-reels",
+      "title": "Purple Fox Brand Reels",
+      "category": "MOTION GRAPHICS",
+      "client": "Purple Fox Leisure",
+      "year": "2026",
+      "description": "High-energy promotional reels, kinetic typography systems, and multi-brand digital motion packages crafted across 8+ hospitality and lifestyle labels.",
+      "accent": "#ff3831",
+      "tiles": [
+        {
+          "title": "Kinetic Showreel",
+          "subtitle": "01 / MOTION SYSTEM",
+          "bg": "#1a0b0b",
+          "accent": "#ff3831",
+          "pattern": "kinetic",
+          "image": ""
+        },
+        {
+          "title": "8+ Brands",
+          "subtitle": "MULTI-LABEL",
+          "bg": "#ff3831",
+          "accent": "#fffddb",
+          "pattern": "bold-type",
+          "image": ""
+        },
+        {
+          "title": "24 FPS",
+          "subtitle": "AFTER EFFECTS",
+          "bg": "#0e1217",
+          "accent": "#5ce1e6",
+          "pattern": "waveform",
+          "image": ""
+        },
+        {
+          "title": "REEL CUTS",
+          "subtitle": "SOCIAL FIRST",
+          "bg": "#f5efe0",
+          "accent": "#181616",
+          "pattern": "grid-poster",
+          "image": ""
+        },
+        {
+          "title": "TYPE LAB",
+          "subtitle": "TITLE DESIGN",
+          "bg": "#1d1a16",
+          "accent": "#ffb800",
+          "pattern": "rings",
+          "image": ""
+        },
+        {
+          "title": "PURPLE FOX LEISURE",
+          "subtitle": "PROMOTIONAL VIDEO SUITE",
+          "bg": "#140f1f",
+          "accent": "#c084fc",
+          "pattern": "horizon",
+          "image": ""
+        }
+      ]
+    },
+    {
+      "id": "proj-2",
+      "slug": "ai-visual-campaigns",
+      "title": "AI Visual Campaigns",
+      "category": "AI CAMPAIGNS",
+      "client": "Multi-Brand Studio",
+      "year": "2026",
+      "description": "Next-generation AI-powered imagery, hybrid generative video sequences, and surreal product staging directed for high-conversion social campaigns.",
+      "accent": "#38bdf8",
+      "tiles": [
+        {
+          "title": "SYNTHETIC CINEMA",
+          "subtitle": "GENERATIVE VIDEO",
+          "bg": "#07131e",
+          "accent": "#38bdf8",
+          "pattern": "horizon",
+          "image": ""
+        },
+        {
+          "title": "PROMPT TO FRAME",
+          "subtitle": "AI DIRECTION",
+          "bg": "#0f172a",
+          "accent": "#818cf8",
+          "pattern": "rings",
+          "image": ""
+        },
+        {
+          "title": "NEURAL",
+          "subtitle": "ART ENGINE",
+          "bg": "#e0f2fe",
+          "accent": "#0369a1",
+          "pattern": "bold-type",
+          "image": ""
+        },
+        {
+          "title": "4K UPSCALE",
+          "subtitle": "COMPOSITING",
+          "bg": "#111827",
+          "accent": "#22d3ee",
+          "pattern": "waveform",
+          "image": ""
+        },
+        {
+          "title": "HYBRID",
+          "subtitle": "AD CREATIVE",
+          "bg": "#1e1b4b",
+          "accent": "#f472b6",
+          "pattern": "grid-poster",
+          "image": ""
+        },
+        {
+          "title": "AI-POWERED CAMPAIGNS",
+          "subtitle": "GENERATIVE STILLS + MOTION",
+          "bg": "#090d16",
+          "accent": "#38bdf8",
+          "pattern": "kinetic",
+          "image": ""
+        }
+      ]
+    },
+    {
+      "id": "proj-3",
+      "slug": "crimson-cape-identity",
+      "title": "The Crimson Cape",
+      "category": "BRAND IDENTITY",
+      "client": "The Crimson Cape",
+      "year": "2025",
+      "description": "Bold brand identity refresh, motion logo stings, and digital communication kit built for dramatic product launches and social campaigns.",
+      "accent": "#e11d48",
+      "tiles": [
+        {
+          "title": "CRIMSON CAPE",
+          "subtitle": "BRAND IDENTITY",
+          "bg": "#1f0810",
+          "accent": "#e11d48",
+          "pattern": "kinetic",
+          "image": ""
+        },
+        {
+          "title": "MONOGRAM",
+          "subtitle": "LOGO SYSTEM",
+          "bg": "#e11d48",
+          "accent": "#fffddb",
+          "pattern": "rings",
+          "image": ""
+        },
+        {
+          "title": "EDITORIAL",
+          "subtitle": "TYPE SPEC",
+          "bg": "#faf5ef",
+          "accent": "#181616",
+          "pattern": "bold-type",
+          "image": ""
+        },
+        {
+          "title": "LAUNCH",
+          "subtitle": "PROMO VIDEO",
+          "bg": "#181214",
+          "accent": "#fb7185",
+          "pattern": "waveform",
+          "image": ""
+        },
+        {
+          "title": "SOCIAL",
+          "subtitle": "GRID SYSTEM",
+          "bg": "#2b0d17",
+          "accent": "#fda4af",
+          "pattern": "grid-poster",
+          "image": ""
+        },
+        {
+          "title": "DIGITAL BRAND VOICE",
+          "subtitle": "MOTION + STATIC COLLATERAL",
+          "bg": "#14070b",
+          "accent": "#e11d48",
+          "pattern": "horizon",
+          "image": ""
+        }
+      ]
+    },
+    {
+      "id": "proj-4",
+      "slug": "cosmus-lifestyle-catalogues",
+      "title": "Cosmus Lifestyle",
+      "category": "PRODUCT & CATALOGUE",
+      "client": "Cosmus Lifestyle Pvt. Ltd.",
+      "year": "2024",
+      "description": "End-to-end e-commerce visual system: A+ Amazon content, studio photo retouching, colour correction, web hero banners, and seasonal print catalogues.",
+      "accent": "#f59e0b",
+      "tiles": [
+        {
+          "title": "COSMUS GEAR",
+          "subtitle": "A+ CONTENT & BANNERS",
+          "bg": "#1c1917",
+          "accent": "#f59e0b",
+          "pattern": "grid-poster",
+          "image": ""
+        },
+        {
+          "title": "RETOUCH",
+          "subtitle": "COLOUR GRADE",
+          "bg": "#f5efe6",
+          "accent": "#292524",
+          "pattern": "rings",
+          "image": ""
+        },
+        {
+          "title": "CATALOGUE",
+          "subtitle": "PRINT DESIGN",
+          "bg": "#f59e0b",
+          "accent": "#181616",
+          "pattern": "bold-type",
+          "image": ""
+        },
+        {
+          "title": "HERO WEB",
+          "subtitle": "E-COMMERCE",
+          "bg": "#292524",
+          "accent": "#fcd34d",
+          "pattern": "horizon",
+          "image": ""
+        },
+        {
+          "title": "PACKSHOT",
+          "subtitle": "STUDIO EDIT",
+          "bg": "#0c0a09",
+          "accent": "#fbbf24",
+          "pattern": "waveform",
+          "image": ""
+        },
+        {
+          "title": "PRODUCT STORYTELLING",
+          "subtitle": "DIGITAL + PRINT LOOKBOOK",
+          "bg": "#1c150c",
+          "accent": "#f59e0b",
+          "pattern": "kinetic",
+          "image": ""
+        }
+      ]
+    },
+    {
+      "id": "proj-5",
+      "slug": "vfx-compositing-reel",
+      "title": "VFX Compositing Reel",
+      "category": "VIDEO EDITING",
+      "client": "Arena Studio Showcase",
+      "year": "2024",
+      "description": "Precision green-screen keying, camera tracking, matte compositing, and cinematic colour grading assembled in After Effects and Premiere Pro.",
+      "accent": "#10b981",
+      "tiles": [
+        {
+          "title": "VFX BREAKDOWN",
+          "subtitle": "COMPOSITING LAYERS",
+          "bg": "#051914",
+          "accent": "#10b981",
+          "pattern": "waveform",
+          "image": ""
+        },
+        {
+          "title": "3D TRACK",
+          "subtitle": "MATCHMOVE",
+          "bg": "#064e3b",
+          "accent": "#a7f3d0",
+          "pattern": "rings",
+          "image": ""
+        },
+        {
+          "title": "ROTO",
+          "subtitle": "CLEAN PLATE",
+          "bg": "#ecfdf5",
+          "accent": "#064e3b",
+          "pattern": "grid-poster",
+          "image": ""
+        },
+        {
+          "title": "LUT GRADE",
+          "subtitle": "CINEMA LOOK",
+          "bg": "#0f172a",
+          "accent": "#34d399",
+          "pattern": "horizon",
+          "image": ""
+        },
+        {
+          "title": "KEYING",
+          "subtitle": "EDGE BLEND",
+          "bg": "#10b981",
+          "accent": "#051914",
+          "pattern": "bold-type",
+          "image": ""
+        },
+        {
+          "title": "BEFORE / AFTER PASSES",
+          "subtitle": "FINAL COMPOSITE REEL",
+          "bg": "#04120e",
+          "accent": "#34d399",
+          "pattern": "kinetic",
+          "image": ""
+        }
+      ]
+    },
+    {
+      "id": "proj-6",
+      "slug": "social-pulse-creatives",
+      "title": "Social Pulse Suite",
+      "category": "SOCIAL MEDIA",
+      "client": "D2C Growth Brands",
+      "year": "2025",
+      "description": "Scroll-stopping Instagram reels, carousel storytelling templates, paid performance ad creatives, and motion bumpers engineered for engagement.",
+      "accent": "#a855f7",
+      "tiles": [
+        {
+          "title": "SOCIAL PULSE",
+          "subtitle": "REELS & CAROUSELS",
+          "bg": "#150a24",
+          "accent": "#a855f7",
+          "pattern": "kinetic",
+          "image": ""
+        },
+        {
+          "title": "9:16",
+          "subtitle": "VERTICAL MOTION",
+          "bg": "#a855f7",
+          "accent": "#fffddb",
+          "pattern": "bold-type",
+          "image": ""
+        },
+        {
+          "title": "AD HOOKS",
+          "subtitle": "3-SEC CAPTURE",
+          "bg": "#faf5ff",
+          "accent": "#581c87",
+          "pattern": "grid-poster",
+          "image": ""
+        },
+        {
+          "title": "STORIES",
+          "subtitle": "INTERACTIVE",
+          "bg": "#1e1033",
+          "accent": "#e879f9",
+          "pattern": "rings",
+          "image": ""
+        },
+        {
+          "title": "FEED GRID",
+          "subtitle": "ART DIRECTION",
+          "bg": "#0f071a",
+          "accent": "#c084fc",
+          "pattern": "waveform",
+          "image": ""
+        },
+        {
+          "title": "PERFORMANCE CREATIVES",
+          "subtitle": "HIGH-RETENTION SOCIAL CAMPAIGNS",
+          "bg": "#1a0b2e",
+          "accent": "#d8b4fe",
+          "pattern": "horizon",
+          "image": ""
+        }
+      ]
+    },
+    {
+      "id": "proj-7",
+      "slug": "kinetic-typography-lab",
+      "title": "Kinetic Type Lab",
+      "category": "MOTION GRAPHICS",
+      "client": "Experimental Series",
+      "year": "2025",
+      "description": "Self-initiated exploration of variable type choreography, Swiss grid rhythms, and audio-reactive title sequences.",
+      "accent": "#f97316",
+      "tiles": [
+        {
+          "title": "TYPE IN MOTION",
+          "subtitle": "SWISS RHYTHM",
+          "bg": "#1c1008",
+          "accent": "#f97316",
+          "pattern": "bold-type",
+          "image": ""
+        },
+        {
+          "title": "FRAME 01",
+          "subtitle": "EASING CURVE",
+          "bg": "#f97316",
+          "accent": "#181616",
+          "pattern": "waveform",
+          "image": ""
+        },
+        {
+          "title": "GRID",
+          "subtitle": "MODULAR",
+          "bg": "#fff7ed",
+          "accent": "#9a3412",
+          "pattern": "grid-poster",
+          "image": ""
+        },
+        {
+          "title": "KINETIC",
+          "subtitle": "AUDIO SYNC",
+          "bg": "#27150a",
+          "accent": "#fdba74",
+          "pattern": "rings",
+          "image": ""
+        },
+        {
+          "title": "BEZIER",
+          "subtitle": "SPEED GRAPH",
+          "bg": "#181616",
+          "accent": "#fb923c",
+          "pattern": "horizon",
+          "image": ""
+        },
+        {
+          "title": "EXPERIMENTAL TITLES",
+          "subtitle": "AFTER EFFECTS EXPRESSIONS",
+          "bg": "#140b05",
+          "accent": "#f97316",
+          "pattern": "kinetic",
+          "image": ""
+        }
+      ]
+    },
+    {
+      "id": "proj-8",
+      "slug": "print-packaging-editorial",
+      "title": "Print & Editorial",
+      "category": "BRAND IDENTITY",
+      "client": "Selected Print Works",
+      "year": "2024",
+      "description": "Tactile print systems, luxury packaging layouts, event posters, and retail collateral crafted with meticulous typographic hierarchy.",
+      "accent": "#eab308",
+      "tiles": [
+        {
+          "title": "PRINT ARCHIVE",
+          "subtitle": "EDITORIAL LAYOUTS",
+          "bg": "#19170b",
+          "accent": "#eab308",
+          "pattern": "grid-poster",
+          "image": ""
+        },
+        {
+          "title": "CMYK",
+          "subtitle": "PRESS READY",
+          "bg": "#fefce8",
+          "accent": "#181616",
+          "pattern": "bold-type",
+          "image": ""
+        },
+        {
+          "title": "PACKAGING",
+          "subtitle": "DIELINES",
+          "bg": "#eab308",
+          "accent": "#181616",
+          "pattern": "rings",
+          "image": ""
+        },
+        {
+          "title": "POSTERS",
+          "subtitle": "EXHIBITION",
+          "bg": "#262312",
+          "accent": "#fde047",
+          "pattern": "kinetic",
+          "image": ""
+        },
+        {
+          "title": "BROCHURE",
+          "subtitle": "GRID SPEC",
+          "bg": "#12110a",
+          "accent": "#facc15",
+          "pattern": "waveform",
+          "image": ""
+        },
+        {
+          "title": "TACTILE BRAND SYSTEMS",
+          "subtitle": "ILLUSTRATOR + PHOTOSHOP",
+          "bg": "#1a180d",
+          "accent": "#eab308",
+          "pattern": "horizon",
+          "image": ""
+        }
+      ]
+    }
+  ],
+  "inquiries": []
+}

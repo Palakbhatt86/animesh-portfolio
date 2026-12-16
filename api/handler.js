@@ -1,0 +1,576 @@
+import 'dotenv/config';
+import fs from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
+import { fileURLToPath } from 'node:url';
+import pg from 'pg';
+import { createClient } from '@supabase/supabase-js';
+
+const { Pool } = pg;
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const ROOT_DIR = path.resolve(__dirname, '..');
+const DATA_PATH = path.join(ROOT_DIR, 'data', 'portfolio.json');
+const ADMIN_PATH = path.join(ROOT_DIR, 'data', 'admin.json');
+const UPLOADS_DIR = path.join(ROOT_DIR, 'public', 'uploads');
+
+const DEFAULT_USERNAME = process.env.ADMIN_USERNAME || 'Animesh@gmail.com';
+const DEFAULT_PASSWORD = process.env.ADMIN_PASSWORD || 'Sahani@1234';
+const SUPABASE_URL = process.env.SUPABASE_URL || 'https://nkknhfnptkafnlpneajw.supabase.co';
+const SUPABASE_PUBLISHABLE_KEY = process.env.SUPABASE_PUBLISHABLE_KEY || '';
+const STORAGE_BUCKET = process.env.SUPABASE_STORAGE_BUCKET || 'animesh media';
+
+const supabase =
+  SUPABASE_URL && SUPABASE_PUBLISHABLE_KEY
+    ? createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY)
+    : null;
+
+const pool = process.env.DATABASE_URL
+  ? new Pool({
+      connectionString: process.env.DATABASE_URL,
+      ssl: { rejectUnauthorized: false },
+      max: 6,
+      idleTimeoutMillis: 20000
+    })
+  : null;
+
+function ensureDirs() {
+  if (!fs.existsSync(path.dirname(DATA_PATH))) {
+    fs.mkdirSync(path.dirname(DATA_PATH), { recursive: true });
+  }
+  if (!fs.existsSync(UPLOADS_DIR)) {
+    fs.mkdirSync(UPLOADS_DIR, { recursive: true });
+  }
+}
+
+function hashPassword(password, salt) {
+  return crypto.scryptSync(String(password), salt, 32).toString('hex');
+}
+
+function readAdminConfig() {
+  ensureDirs();
+  if (!fs.existsSync(ADMIN_PATH)) {
+    const salt = crypto.randomBytes(16).toString('hex');
+    const secret = crypto.randomBytes(32).toString('hex');
+    const config = {
+      username: DEFAULT_USERNAME,
+      salt,
+      passwordHash: hashPassword(DEFAULT_PASSWORD, salt),
+      tokenSecret: secret
+    };
+    fs.writeFileSync(ADMIN_PATH, JSON.stringify(config, null, 2), 'utf-8');
+    return config;
+  }
+  return JSON.parse(fs.readFileSync(ADMIN_PATH, 'utf-8'));
+}
+
+function writeAdminConfig(config) {
+  ensureDirs();
+  fs.writeFileSync(ADMIN_PATH, JSON.stringify(config, null, 2), 'utf-8');
+}
+
+function signToken(username, secret) {
+  const payload = Buffer.from(
+    JSON.stringify({ u: username, exp: Date.now() + 1000 * 60 * 60 * 24 * 7 })
+  ).toString('base64url');
+  const sig = crypto.createHmac('sha256', secret).update(payload).digest('base64url');
+  return `${payload}.${sig}`;
+}
+
+function verifyToken(token, secret) {
+  if (!token || typeof token !== 'string' || !token.includes('.')) return false;
+  const [payload, sig] = token.split('.');
+  const expected = crypto.createHmac('sha256', secret).update(payload).digest('base64url');
+  const a = Buffer.from(sig);
+  const b = Buffer.from(expected);
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return false;
+  try {
+    const parsed = JSON.parse(Buffer.from(payload, 'base64url').toString('utf-8'));
+    return parsed.exp > Date.now();
+  } catch {
+    return false;
+  }
+}
+
+function isAuthorized(req) {
+  const authHeader = req.headers['authorization'] || '';
+  const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+  const cfg = readAdminConfig();
+  return verifyToken(token, cfg.tokenSecret);
+}
+
+function readStaticProfile() {
+  ensureDirs();
+  const raw = JSON.parse(fs.readFileSync(DATA_PATH, 'utf-8'));
+  return { profile: raw.profile, education: raw.education };
+}
+
+function sendJson(res, status, payload) {
+  res.statusCode = status;
+  res.setHeader('Content-Type', 'application/json');
+  res.end(JSON.stringify(payload));
+}
+
+function readBody(req) {
+  return new Promise((resolve, reject) => {
+    const chunks = [];
+    let total = 0;
+    const MAX_BYTES = 80 * 1024 * 1024; // up to 80 MB for motion videos & high-res images
+    req.on('data', (chunk) => {
+      total += chunk.length;
+      if (total > MAX_BYTES) {
+        reject(new Error('Payload too large'));
+        req.destroy();
+        return;
+      }
+      chunks.push(chunk);
+    });
+    req.on('end', () => {
+      const raw = Buffer.concat(chunks).toString('utf-8');
+      if (!raw) return resolve({});
+      try {
+        resolve(JSON.parse(raw));
+      } catch {
+        reject(new Error('Invalid JSON body'));
+      }
+    });
+    req.on('error', reject);
+  });
+}
+
+function slugify(str) {
+  return (
+    String(str || '')
+      .toLowerCase()
+      .trim()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '') || `project-${Date.now()}`
+  );
+}
+
+export async function handleApiRequest(req, res) {
+  const url = new URL(req.url, 'http://localhost');
+  const pathname = url.pathname;
+  const method = req.method || 'GET';
+
+  if (!pool) {
+    return sendJson(res, 500, { error: 'DATABASE_URL is not configured in .env' });
+  }
+
+  try {
+    // Public GET portfolio (live from Supabase Postgres, active rows only + trash when authed)
+    if (pathname === '/api/portfolio' && method === 'GET') {
+      const { profile, education } = readStaticProfile();
+      const authed = isAuthorized(req);
+
+      const [projRes, expRes, skillsRes, inqRes, trashProj, trashExp, trashSkills, trashInq] = await Promise.all([
+        pool.query('SELECT id, slug, title, category, client, year, description, accent, tiles FROM public.projects WHERE deleted_at IS NULL ORDER BY sort_order ASC, created_at DESC'),
+        pool.query('SELECT id, role, company, period, bullets FROM public.experience WHERE deleted_at IS NULL ORDER BY sort_order ASC, created_at DESC'),
+        pool.query('SELECT id, name, category, level FROM public.skills WHERE deleted_at IS NULL ORDER BY sort_order ASC, created_at ASC'),
+        authed
+          ? pool.query('SELECT id, name, email, company, phone, budget, message, created_at AS "createdAt" FROM public.inquiries WHERE deleted_at IS NULL ORDER BY created_at DESC')
+          : Promise.resolve({ rows: [] }),
+        authed
+          ? pool.query('SELECT id, slug, title, category, client, year, deleted_at AS "deletedAt" FROM public.projects WHERE deleted_at IS NOT NULL ORDER BY deleted_at DESC')
+          : Promise.resolve({ rows: [] }),
+        authed
+          ? pool.query('SELECT id, role, company, period, deleted_at AS "deletedAt" FROM public.experience WHERE deleted_at IS NOT NULL ORDER BY deleted_at DESC')
+          : Promise.resolve({ rows: [] }),
+        authed
+          ? pool.query('SELECT id, name, category, level, deleted_at AS "deletedAt" FROM public.skills WHERE deleted_at IS NOT NULL ORDER BY deleted_at DESC')
+          : Promise.resolve({ rows: [] }),
+        authed
+          ? pool.query('SELECT id, name, email, company, budget, deleted_at AS "deletedAt" FROM public.inquiries WHERE deleted_at IS NOT NULL ORDER BY deleted_at DESC')
+          : Promise.resolve({ rows: [] })
+      ]);
+
+      return sendJson(res, 200, {
+        profile,
+        education,
+        projects: projRes.rows,
+        experience: expRes.rows,
+        skills: skillsRes.rows,
+        inquiries: inqRes.rows,
+        trash: {
+          projects: trashProj.rows,
+          experience: trashExp.rows,
+          skills: trashSkills.rows,
+          inquiries: trashInq.rows
+        }
+      });
+    }
+
+    // Auth Login (Email + Password)
+    if (pathname === '/api/auth/login' && method === 'POST') {
+      const body = await readBody(req);
+      const cfg = readAdminConfig();
+      const inputUser = String(body.email || body.username || '').trim().toLowerCase();
+      const inputPass = String(body.password || body.passcode || '');
+
+      const expectedUser = cfg.username.toLowerCase();
+      const candidateHash = hashPassword(inputPass, cfg.salt);
+      const a = Buffer.from(candidateHash, 'hex');
+      const b = Buffer.from(cfg.passwordHash, 'hex');
+
+      if (inputUser === expectedUser && a.length === b.length && crypto.timingSafeEqual(a, b)) {
+        const token = signToken(cfg.username, cfg.tokenSecret);
+        return sendJson(res, 200, { ok: true, token, username: cfg.username });
+      }
+      return sendJson(res, 401, { ok: false, error: 'Invalid email or password' });
+    }
+
+    // Auth Verify
+    if (pathname === '/api/auth/verify' && method === 'GET') {
+      if (isAuthorized(req)) {
+        const cfg = readAdminConfig();
+        return sendJson(res, 200, { ok: true, username: cfg.username });
+      }
+      return sendJson(res, 401, { ok: false });
+    }
+
+    // Public Contact Inquiry submission -> Supabase public.inquiries
+    if (pathname === '/api/inquiries' && method === 'POST') {
+      const body = await readBody(req);
+      const id = `inq-${Date.now()}`;
+      await pool.query(
+        `INSERT INTO public.inquiries (id, name, email, company, phone, budget, message)
+         VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+        [
+          id,
+          body.name || '',
+          body.email || '',
+          body.company || '',
+          body.phone || '',
+          body.budget || '',
+          body.message || ''
+        ]
+      );
+      return sendJson(res, 201, { ok: true, id });
+    }
+
+    // ===== ALL ROUTES BELOW REQUIRE ADMIN AUTH =====
+    if (!isAuthorized(req)) {
+      return sendJson(res, 401, { error: 'Unauthorized. Please log in to Admin.' });
+    }
+
+    // Change Password
+    if (pathname === '/api/auth/change-password' && method === 'POST') {
+      const body = await readBody(req);
+      const cfg = readAdminConfig();
+      const currentPass = String(body.currentPassword || '');
+      const newPass = String(body.newPassword || '');
+      const newUser = String(body.username || cfg.username).trim() || cfg.username;
+
+      if (newPass.length < 6) {
+        return sendJson(res, 400, { error: 'New password must be at least 6 characters.' });
+      }
+
+      const currentHash = hashPassword(currentPass, cfg.salt);
+      const a = Buffer.from(currentHash, 'hex');
+      const b = Buffer.from(cfg.passwordHash, 'hex');
+      if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
+        return sendJson(res, 401, { error: 'Current password is incorrect.' });
+      }
+
+      const nextSalt = crypto.randomBytes(16).toString('hex');
+      const nextSecret = crypto.randomBytes(32).toString('hex');
+      const updatedCfg = {
+        username: newUser,
+        salt: nextSalt,
+        passwordHash: hashPassword(newPass, nextSalt),
+        tokenSecret: nextSecret
+      };
+      writeAdminConfig(updatedCfg);
+      const token = signToken(updatedCfg.username, updatedCfg.tokenSecret);
+      return sendJson(res, 200, { ok: true, token, username: updatedCfg.username });
+    }
+
+    // PROJECTS CRUD -> Supabase public.projects
+    if (pathname === '/api/projects' && method === 'POST') {
+      const body = await readBody(req);
+      const id = `proj-${Date.now()}`;
+      const baseSlug = body.slug ? slugify(body.slug) : slugify(body.title);
+      const slug = `${baseSlug}-${String(Date.now()).slice(-4)}`;
+      const tiles =
+        Array.isArray(body.tiles) && body.tiles.length > 0
+          ? body.tiles
+          : [
+              { title: body.title || 'FRAME 01', subtitle: 'HERO FRAME', bg: '#1a0b0b', accent: '#ff3831', pattern: 'kinetic', image: '', layout: 'auto' },
+              { title: '02', subtitle: 'DETAIL', bg: '#ff3831', accent: '#fffddb', pattern: 'bold-type', image: '', layout: 'auto' },
+              { title: '03', subtitle: 'MOTION', bg: '#0e1217', accent: '#5ce1e6', pattern: 'waveform', image: '', layout: 'auto' },
+              { title: '04', subtitle: 'SYSTEM', bg: '#f5efe0', accent: '#181616', pattern: 'grid-poster', image: '', layout: 'auto' },
+              { title: '05', subtitle: 'VISUAL', bg: '#1d1a16', accent: '#ffb800', pattern: 'rings', image: '', layout: 'auto' },
+              { title: body.title || 'OUTRO', subtitle: 'CASE STUDY', bg: '#140f1f', accent: '#c084fc', pattern: 'horizon', image: '', layout: 'auto' }
+            ];
+
+      const result = await pool.query(
+        `INSERT INTO public.projects (id, slug, title, category, client, year, description, accent, tiles, sort_order)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb, 0)
+         RETURNING id, slug, title, category, client, year, description, accent, tiles`,
+        [
+          id,
+          slug,
+          body.title || 'Untitled Project',
+          (body.category || 'MOTION GRAPHICS').toUpperCase(),
+          body.client || 'Independent',
+          body.year || String(new Date().getFullYear()),
+          body.description || '',
+          body.accent || '#ff3831',
+          JSON.stringify(tiles)
+        ]
+      );
+      return sendJson(res, 201, result.rows[0]);
+    }
+
+    const projMatch = pathname.match(/^\/api\/projects\/([^/]+)$/);
+    if (projMatch) {
+      const id = decodeURIComponent(projMatch[1]);
+      if (method === 'PUT') {
+        const body = await readBody(req);
+        const existing = await pool.query('SELECT * FROM public.projects WHERE id = $1', [id]);
+        if (existing.rows.length === 0) return sendJson(res, 404, { error: 'Project not found' });
+        const cur = existing.rows[0];
+        const result = await pool.query(
+          `UPDATE public.projects
+           SET slug = $2, title = $3, category = $4, client = $5, year = $6, description = $7, accent = $8, tiles = $9::jsonb
+           WHERE id = $1
+           RETURNING id, slug, title, category, client, year, description, accent, tiles`,
+          [
+            id,
+            body.slug ? slugify(body.slug) : cur.slug,
+            body.title ?? cur.title,
+            body.category ? body.category.toUpperCase() : cur.category,
+            body.client ?? cur.client,
+            body.year ?? cur.year,
+            body.description ?? cur.description,
+            body.accent ?? cur.accent,
+            JSON.stringify(Array.isArray(body.tiles) ? body.tiles : cur.tiles)
+          ]
+        );
+        return sendJson(res, 200, result.rows[0]);
+      }
+      if (method === 'DELETE') {
+        await pool.query('UPDATE public.projects SET deleted_at = now() WHERE id = $1', [id]);
+        return sendJson(res, 200, { ok: true, trashed: true });
+      }
+    }
+
+    // EXPERIENCE CRUD -> Supabase public.experience
+    if (pathname === '/api/experience' && method === 'POST') {
+      const body = await readBody(req);
+      const id = `exp-${Date.now()}`;
+      const bullets = Array.isArray(body.bullets) ? body.bullets.filter(Boolean) : [];
+      const result = await pool.query(
+        `INSERT INTO public.experience (id, role, company, period, bullets, sort_order)
+         VALUES ($1, $2, $3, $4, $5::jsonb, 0)
+         RETURNING id, role, company, period, bullets`,
+        [id, body.role || 'Designer', body.company || 'Studio', body.period || 'Present', JSON.stringify(bullets)]
+      );
+      return sendJson(res, 201, result.rows[0]);
+    }
+
+    const expMatch = pathname.match(/^\/api\/experience\/([^/]+)$/);
+    if (expMatch) {
+      const id = decodeURIComponent(expMatch[1]);
+      if (method === 'PUT') {
+        const body = await readBody(req);
+        const existing = await pool.query('SELECT * FROM public.experience WHERE id = $1', [id]);
+        if (existing.rows.length === 0) return sendJson(res, 404, { error: 'Experience not found' });
+        const cur = existing.rows[0];
+        const bullets = Array.isArray(body.bullets) ? body.bullets.filter(Boolean) : cur.bullets;
+        const result = await pool.query(
+          `UPDATE public.experience
+           SET role = $2, company = $3, period = $4, bullets = $5::jsonb
+           WHERE id = $1
+           RETURNING id, role, company, period, bullets`,
+          [id, body.role ?? cur.role, body.company ?? cur.company, body.period ?? cur.period, JSON.stringify(bullets)]
+        );
+        return sendJson(res, 200, result.rows[0]);
+      }
+      if (method === 'DELETE') {
+        await pool.query('UPDATE public.experience SET deleted_at = now() WHERE id = $1', [id]);
+        return sendJson(res, 200, { ok: true, trashed: true });
+      }
+    }
+
+    // SKILLS CRUD -> Supabase public.skills
+    if (pathname === '/api/skills' && method === 'POST') {
+      const body = await readBody(req);
+      const id = `sk-${Date.now()}`;
+      const result = await pool.query(
+        `INSERT INTO public.skills (id, name, category, level, sort_order)
+         VALUES ($1, $2, $3, $4, 100)
+         RETURNING id, name, category, level`,
+        [id, body.name || 'New Skill', (body.category || 'CORE SKILLS').toUpperCase(), body.level || 'Expert']
+      );
+      return sendJson(res, 201, result.rows[0]);
+    }
+
+    const skillMatch = pathname.match(/^\/api\/skills\/([^/]+)$/);
+    if (skillMatch) {
+      const id = decodeURIComponent(skillMatch[1]);
+      if (method === 'PUT') {
+        const body = await readBody(req);
+        const existing = await pool.query('SELECT * FROM public.skills WHERE id = $1', [id]);
+        if (existing.rows.length === 0) return sendJson(res, 404, { error: 'Skill not found' });
+        const cur = existing.rows[0];
+        const result = await pool.query(
+          `UPDATE public.skills
+           SET name = $2, category = $3, level = $4
+           WHERE id = $1
+           RETURNING id, name, category, level`,
+          [
+            id,
+            body.name ?? cur.name,
+            body.category ? body.category.toUpperCase() : cur.category,
+            body.level ?? cur.level
+          ]
+        );
+        return sendJson(res, 200, result.rows[0]);
+      }
+      if (method === 'DELETE') {
+        await pool.query('UPDATE public.skills SET deleted_at = now() WHERE id = $1', [id]);
+        return sendJson(res, 200, { ok: true, trashed: true });
+      }
+    }
+
+    // INQUIRIES SOFT-DELETE -> Move to Trash
+    const inqMatch = pathname.match(/^\/api\/inquiries\/([^/]+)$/);
+    if (inqMatch && method === 'DELETE') {
+      const id = decodeURIComponent(inqMatch[1]);
+      await pool.query('UPDATE public.inquiries SET deleted_at = now() WHERE id = $1', [id]);
+      return sendJson(res, 200, { ok: true, trashed: true });
+    }
+
+    // TRASH MANAGEMENT: Empty Trash, Restore, Permanent Delete
+    if (pathname === '/api/trash/empty' && method === 'DELETE') {
+      await Promise.all([
+        pool.query('DELETE FROM public.projects WHERE deleted_at IS NOT NULL'),
+        pool.query('DELETE FROM public.experience WHERE deleted_at IS NOT NULL'),
+        pool.query('DELETE FROM public.skills WHERE deleted_at IS NOT NULL'),
+        pool.query('DELETE FROM public.inquiries WHERE deleted_at IS NOT NULL')
+      ]);
+      return sendJson(res, 200, { ok: true });
+    }
+
+    const ALLOWED_TABLES = {
+      projects: 'public.projects',
+      experience: 'public.experience',
+      skills: 'public.skills',
+      inquiries: 'public.inquiries'
+    };
+
+    const trashRestoreMatch = pathname.match(/^\/api\/trash\/(projects|experience|skills|inquiries)\/([^/]+)\/restore$/);
+    if (trashRestoreMatch && method === 'POST') {
+      const table = ALLOWED_TABLES[trashRestoreMatch[1]];
+      const id = decodeURIComponent(trashRestoreMatch[2]);
+      await pool.query(`UPDATE ${table} SET deleted_at = NULL WHERE id = $1`, [id]);
+      return sendJson(res, 200, { ok: true, restored: true });
+    }
+
+    const trashPermMatch = pathname.match(/^\/api\/trash\/(projects|experience|skills|inquiries)\/([^/]+)$/);
+    if (trashPermMatch && method === 'DELETE') {
+      const table = ALLOWED_TABLES[trashPermMatch[1]];
+      const id = decodeURIComponent(trashPermMatch[2]);
+      await pool.query(`DELETE FROM ${table} WHERE id = $1 AND deleted_at IS NOT NULL`, [id]);
+      return sendJson(res, 200, { ok: true, permanentlyDeleted: true });
+    }
+
+    // RESOLVE EXTERNAL SHARE URLS (e.g. instagram.com/share/..., og:image / og:video)
+    if (pathname === '/api/resolve-media' && method === 'POST') {
+      const body = await readBody(req);
+      const rawUrl = String(body.url || '').trim();
+      if (!/^https?:\/\//i.test(rawUrl)) {
+        return sendJson(res, 400, { error: 'Invalid URL' });
+      }
+      try {
+        const resp = await fetch(rawUrl, {
+          redirect: 'follow',
+          headers: {
+            'User-Agent':
+              'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
+            Accept: 'text/html,application/xhtml+xml'
+          }
+        });
+        const finalUrl = resp.url || rawUrl;
+        const html = await resp.text();
+        const ogImage =
+          html.match(/<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)["']/i)?.[1] ||
+          html.match(/<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:image["']/i)?.[1] ||
+          '';
+        const ogVideo =
+          html.match(/<meta[^>]+property=["']og:video["'][^>]+content=["']([^"']+)["']/i)?.[1] ||
+          html.match(/<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:video["']/i)?.[1] ||
+          '';
+
+        // Normalize Instagram canonical reel/post URL if redirected
+        const igMatch = finalUrl.match(/instagram\.com\/(p|reel|reels|tv)\/([a-zA-Z0-9_-]+)/i);
+        const normalizedUrl = igMatch
+          ? `https://www.instagram.com/${igMatch[1].toLowerCase() === 'reels' ? 'reel' : igMatch[1].toLowerCase()}/${igMatch[2]}/`
+          : finalUrl;
+
+        return sendJson(res, 200, {
+          resolvedUrl: normalizedUrl,
+          thumbnailUrl: ogImage.replace(/&amp;/g, '&'),
+          directVideoUrl: ogVideo.replace(/&amp;/g, '&')
+        });
+      } catch (err) {
+        return sendJson(res, 200, { resolvedUrl: rawUrl, thumbnailUrl: '', directVideoUrl: '' });
+      }
+    }
+
+    // IMAGE & VIDEO UPLOAD -> Supabase Storage bucket ('animesh media')
+    if (pathname === '/api/upload' && method === 'POST') {
+      const body = await readBody(req);
+      const { filename, dataUrl } = body;
+      if (!dataUrl || typeof dataUrl !== 'string') {
+        return sendJson(res, 400, { error: 'Missing dataUrl' });
+      }
+      const match = dataUrl.match(/^data:((?:image|video)\/[a-zA-Z0-9+.-]+);base64,(.+)$/);
+      if (!match) {
+        return sendJson(res, 400, { error: 'Unsupported file format. Please upload an image or video.' });
+      }
+      const contentType = match[1];
+      const isVideo = contentType.startsWith('video/');
+      let ext = contentType
+        .split('/')[1]
+        .toLowerCase()
+        .replace('jpeg', 'jpg')
+        .replace('svg+xml', 'svg')
+        .replace('quicktime', 'mov')
+        .replace('x-m4v', 'm4v');
+      if (isVideo) {
+        if (!['mp4', 'webm', 'mov', 'm4v', 'ogg'].includes(ext)) ext = 'mp4';
+      } else {
+        if (!['png', 'jpg', 'webp', 'gif', 'svg'].includes(ext)) ext = 'png';
+      }
+      const safeBase = String(filename || 'tile')
+        .replace(/\.[^.]+$/, '')
+        .replace(/[^a-zA-Z0-9_-]/g, '_')
+        .slice(0, 40);
+      const outName = `projects/${Date.now()}-${safeBase}.${ext}`;
+      const buffer = Buffer.from(match[2], 'base64');
+
+      if (supabase) {
+        const { error: uploadErr } = await supabase.storage
+          .from(STORAGE_BUCKET)
+          .upload(outName, buffer, { contentType, upsert: true });
+
+        if (!uploadErr) {
+          const { data: pub } = supabase.storage.from(STORAGE_BUCKET).getPublicUrl(outName);
+          return sendJson(res, 201, { url: pub.publicUrl, mediaType: isVideo ? 'video' : 'image' });
+        }
+        console.warn('Supabase storage upload failed, falling back to local:', uploadErr.message);
+      }
+
+      ensureDirs();
+      const localName = `${Date.now()}-${safeBase}.${ext}`;
+      fs.writeFileSync(path.join(UPLOADS_DIR, localName), buffer);
+      return sendJson(res, 201, { url: `/uploads/${localName}`, mediaType: isVideo ? 'video' : 'image' });
+    }
+
+    return sendJson(res, 404, { error: 'API route not found' });
+  } catch (err) {
+    console.error('API Error:', err);
+    return sendJson(res, 500, { error: err.message || 'Internal server error' });
+  }
+}
