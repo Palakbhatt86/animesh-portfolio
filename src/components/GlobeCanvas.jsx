@@ -2,51 +2,38 @@ import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { createClusterCanvas } from '../lib/tileRenderer';
 
-const SPHERE_RADIUS = 18.5;
+const SLOPE_ANGLE = 0.24; // ~14° downward architectural road slope (flat, no spherical roundness)
+const SIN_SLOPE = Math.sin(SLOPE_ANGLE);
+const COS_SLOPE = Math.cos(SLOPE_ANGLE);
 
-// True 3D spherical globe projection positioned so the curved top crest emerges
-// right from underneath the floating Liquid Glass navbar while the left & right flanks
-// curve unmistakably around a physical 3D sphere.
-function projectToPlanetCrest(u, v) {
-  const maxAngle = Math.PI * 0.46;
-  const tx = Math.max(-maxAngle, Math.min(maxAngle, u / SPHERE_RADIUS));
-  const tz = Math.max(-maxAngle, Math.min(maxAngle, v / SPHERE_RADIUS));
-
-  const cosTx = Math.cos(tx);
-  const sinTx = Math.sin(tx);
-  const cosTz = Math.cos(tz);
-  const sinTz = Math.sin(tz);
-
-  const x = SPHERE_RADIUS * sinTx * cosTz;
-  const z = -SPHERE_RADIUS * sinTz;
-  const y = SPHERE_RADIUS * (cosTx * cosTz - 1);
-
-  return { x, y, z, upDot: cosTx * cosTz };
+// Projects (u, v) onto a wide, flat downward-sloping road receding into perspective
+function projectToRoadSlope(u, v) {
+  const x = u;
+  const y = v * SIN_SLOPE;
+  const z = -v * COS_SLOPE;
+  return { x, y, z };
 }
 
-function buildCurvedTileGeometry(width, height, segX = 14, segY = 8) {
+function buildCurvedTileGeometry(width, height, segX = 4, segY = 4) {
   return new THREE.PlaneGeometry(width, height, segX, segY);
 }
 
 function deformGeometry(geom, centerU, centerV, width, height) {
   const pos = geom.attributes.position;
-  const segX = 14;
-  const segY = 8;
+  const segX = 4;
+  const segY = 4;
   let idx = 0;
+  const lift = 0.04;
   for (let iy = 0; iy <= segY; iy++) {
-    // fy = +0.5 is top edge of tile (further toward horizon -> larger v)
+    // fy = +0.5 is top edge of tile (further up the slope -> larger v)
     const fy = 0.5 - iy / segY;
     for (let ix = 0; ix <= segX; ix++) {
       const fx = ix / segX - 0.5;
       const u = centerU + fx * width;
       const v = centerV + fy * height;
-      const p = projectToPlanetCrest(u, v);
-      // Slight radial lift above the wireframe grid
-      const nx = p.x / SPHERE_RADIUS;
-      const ny = (p.y + SPHERE_RADIUS) / SPHERE_RADIUS;
-      const nz = p.z / SPHERE_RADIUS;
-      const lift = 0.04;
-      pos.setXYZ(idx, p.x + nx * lift, p.y + ny * lift, p.z + nz * lift);
+      const p = projectToRoadSlope(u, v);
+      // Slight lift along the slope normal above the road wireframe grid
+      pos.setXYZ(idx, p.x, p.y + COS_SLOPE * lift, p.z + SIN_SLOPE * lift);
       idx++;
     }
   }
@@ -73,18 +60,18 @@ export default function GlobeCanvas({ projects, dimmed, onSelectProject }) {
 
     const scene = new THREE.Scene();
     scene.background = new THREE.Color('#181616');
-    // Smooth horizon fog fading the distant top & side flanks into charcoal #181616
-    scene.fog = new THREE.Fog('#181616', 16.5, 32.0);
+    // Smooth horizon fog fading the distant top of the road into charcoal #181616
+    scene.fog = new THREE.Fog('#181616', 18.0, 38.0);
 
     const isMobile = width < 768;
-    const camera = new THREE.PerspectiveCamera(isMobile ? 56 : 42, width / height, 0.1, 100);
-    // Wide panoramic 3D globe vantage matching labs.griflan.com — globe sits below navbar with 2 clear rows & 3+ clusters across
+    const camera = new THREE.PerspectiveCamera(isMobile ? 54 : 42, width / height, 0.1, 120);
+    // Perspective vantage looking along the downward-sloping architectural road
     if (isMobile) {
-      camera.position.set(0, 9.2, 12.2);
-      camera.lookAt(0, -1.15, -0.85);
+      camera.position.set(0, 9.2, 13.0);
+      camera.lookAt(0, -0.7, -2.5);
     } else {
-      camera.position.set(0, 8.6, 11.2);
-      camera.lookAt(0, -1.05, -0.85);
+      camera.position.set(0, 8.4, 12.2);
+      camera.lookAt(0, -0.6, -2.5);
     }
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
@@ -102,16 +89,16 @@ export default function GlobeCanvas({ projects, dimmed, onSelectProject }) {
     const gridGroup = new THREE.Group();
     scene.add(gridGroup);
 
-    const GRID_STEP = 1.25;
-    const MAX_ARC_X = SPHERE_RADIUS * Math.PI * 0.44;
-    const MAX_ARC_Z = SPHERE_RADIUS * Math.PI * 0.44;
+    const GRID_STEP = 1.35;
+    const MAX_ARC_X = 28;
+    const MAX_ARC_Z = 24;
     const vLines = [];
     const hLines = [];
 
-    const V_COUNT = 16;
+    const V_COUNT = 22;
     for (let ix = -V_COUNT; ix <= V_COUNT; ix++) {
       const pts = [];
-      for (let s = -36; s <= 36; s++) {
+      for (let s = -20; s <= 20; s++) {
         pts.push(new THREE.Vector3());
       }
       const g = new THREE.BufferGeometry().setFromPoints(pts);
@@ -121,10 +108,10 @@ export default function GlobeCanvas({ projects, dimmed, onSelectProject }) {
       vLines.push({ base: ix * GRID_STEP, geom: g });
     }
 
-    const H_COUNT = 16;
+    const H_COUNT = 20;
     for (let iz = -H_COUNT; iz <= H_COUNT; iz++) {
       const pts = [];
-      for (let s = -36; s <= 36; s++) {
+      for (let s = -20; s <= 20; s++) {
         pts.push(new THREE.Vector3());
       }
       const g = new THREE.BufferGeometry().setFromPoints(pts);
@@ -142,9 +129,9 @@ export default function GlobeCanvas({ projects, dimmed, onSelectProject }) {
         const pos = geom.attributes.position;
         const u = base + modX;
         let idx = 0;
-        for (let s = -36; s <= 36; s++) {
-          const v = (s / 36) * MAX_ARC_Z;
-          const p = projectToPlanetCrest(u, v);
+        for (let s = -20; s <= 20; s++) {
+          const v = (s / 20) * MAX_ARC_Z;
+          const p = projectToRoadSlope(u, v);
           pos.setXYZ(idx, p.x, p.y, p.z);
           idx++;
         }
@@ -155,9 +142,9 @@ export default function GlobeCanvas({ projects, dimmed, onSelectProject }) {
         const pos = geom.attributes.position;
         const v = base + modY;
         let idx = 0;
-        for (let s = -36; s <= 36; s++) {
-          const u = (s / 36) * MAX_ARC_X;
-          const p = projectToPlanetCrest(u, v);
+        for (let s = -20; s <= 20; s++) {
+          const u = (s / 20) * MAX_ARC_X;
+          const p = projectToRoadSlope(u, v);
           pos.setXYZ(idx, p.x, p.y, p.z);
           idx++;
         }
@@ -199,7 +186,7 @@ export default function GlobeCanvas({ projects, dimmed, onSelectProject }) {
         for (let c = 0; c < COLS; c++) {
           const projIndex = count % safeProjects.length;
           const proj = safeProjects[projIndex];
-          const geom = buildCurvedTileGeometry(CLUSTER_W, CLUSTER_H, 14, 8);
+          const geom = buildCurvedTileGeometry(CLUSTER_W, CLUSTER_H, 4, 4);
           const mat = new THREE.MeshBasicMaterial({
             map: textures[projIndex],
             transparent: true,
@@ -220,11 +207,11 @@ export default function GlobeCanvas({ projects, dimmed, onSelectProject }) {
       }
     }
 
-    // Interactive state — pure smooth left-to-right horizontal globe glide matching labs.griflan.com
+    // Interactive state — smooth continuous downward road-slope flow
     let offsetX = 0.0;
     let offsetY = 2.35;
-    let velX = 0.01;
-    let velY = 0.0;
+    let velX = 0.0;
+    let velY = -0.014;
     let isDragging = false;
     let lastPointer = { x: 0, y: 0 };
     let totalDragDist = 0;
@@ -295,14 +282,14 @@ export default function GlobeCanvas({ projects, dimmed, onSelectProject }) {
       const w = container.clientWidth || window.innerWidth;
       const h = container.clientHeight || window.innerHeight;
       const mobile = w < 768;
-      camera.fov = mobile ? 56 : 42;
+      camera.fov = mobile ? 54 : 42;
       camera.aspect = w / h;
       if (mobile) {
-        camera.position.set(0, 9.2, 12.2);
-        camera.lookAt(0, -1.15, -0.85);
+        camera.position.set(0, 9.2, 13.0);
+        camera.lookAt(0, -0.7, -2.5);
       } else {
-        camera.position.set(0, 8.6, 11.2);
-        camera.lookAt(0, -1.05, -0.85);
+        camera.position.set(0, 8.4, 12.2);
+        camera.lookAt(0, -0.6, -2.5);
       }
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
@@ -317,12 +304,12 @@ export default function GlobeCanvas({ projects, dimmed, onSelectProject }) {
       frameCount++;
 
       if (!isDragging) {
-        // Smooth, steady left-to-right horizontal globe glide (gently slows on hover for easy clicking)
-        const hoverDamp = hoveredMesh ? 0.3 : 1.0;
-        const targetDriftX = 0.01 * hoverDamp;
-        const targetDriftY = 0.0;
-        velX = velX * 0.94 + targetDriftX * 0.06;
-        velY = velY * 0.92 + targetDriftY * 0.08;
+        // Smooth, steady downhill road flow (gently slows on hover for easy clicking)
+        const hoverDamp = hoveredMesh ? 0.28 : 1.0;
+        const targetDriftX = 0.0;
+        const targetDriftY = -0.014 * hoverDamp;
+        velX = velX * 0.92 + targetDriftX * 0.08;
+        velY = velY * 0.94 + targetDriftY * 0.06;
         offsetX += velX;
         offsetY += velY;
       }
@@ -332,11 +319,12 @@ export default function GlobeCanvas({ projects, dimmed, onSelectProject }) {
       clusterMeshes.forEach((mesh) => {
         const u = wrap(mesh.userData.baseU + offsetX, SPAN_W);
         const v = wrap(mesh.userData.baseV + offsetY, SPAN_H);
-        const centerProj = projectToPlanetCrest(u, v);
 
-        // Smooth fade past horizon limb
-        const edgeFade = Math.max(0, Math.min(1, (centerProj.upDot - 0.12) / 0.25));
-        mesh.visible = edgeFade > 0.01;
+        // Smooth fade into the distant top horizon & far side edges
+        const topFade = v > 15 ? Math.max(0, 1 - (v - 15) / 6) : 1;
+        const sideFade = Math.abs(u) > 20 ? Math.max(0, 1 - (Math.abs(u) - 20) / 5) : 1;
+        const edgeFade = topFade * sideFade;
+        mesh.visible = edgeFade > 0.01 && v > -14;
         if (!mesh.visible) return;
 
         mesh.material.opacity = 0.98 * edgeFade;
