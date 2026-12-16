@@ -2,27 +2,27 @@ import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { createClusterCanvas } from '../lib/tileRenderer';
 
-const SPHERE_RADIUS = 17.5;
+const SPHERE_RADIUS = 16.5;
 
-// Planetary-crest spherical projection matching labs.griflan.com:
-// Maps (u, v) onto the upper dome of a large sphere centered at (0, -R, 0)
-// so the camera looks forward across the curved top toward a sweeping planetary horizon
-// while the left & right flanks curve smoothly away into space.
+// Exact labs.griflan.com cylindrical-horizon globe projection:
+// Horizontal rows stay cleanly level while curving smoothly away toward the top horizon,
+// and left/right flanks wrap gently back in depth so vertical meridians arch cleanly.
 function projectToPlanetCrest(u, v) {
-  const maxAngle = Math.PI * 0.46;
-  const tx = Math.max(-maxAngle, Math.min(maxAngle, u / SPHERE_RADIUS));
-  const tz = Math.max(-maxAngle, Math.min(maxAngle, v / SPHERE_RADIUS));
+  const maxTz = Math.PI * 0.46;
+  const tz = Math.max(-maxTz, Math.min(maxTz, v / SPHERE_RADIUS));
 
-  const cosTx = Math.cos(tx);
-  const sinTx = Math.sin(tx);
   const cosTz = Math.cos(tz);
   const sinTz = Math.sin(tz);
 
-  const x = SPHERE_RADIUS * sinTx * cosTz;
-  const z = -SPHERE_RADIUS * sinTz;
-  const y = SPHERE_RADIUS * (cosTx * cosTz - 1);
+  // Subtle horizontal barrel wrap (keeps horizontal rows level, curves meridians at sides)
+  const sideAngle = Math.max(-1.15, Math.min(1.15, u / 19.0));
+  const x = 19.0 * Math.sin(sideAngle) * (0.9 + 0.1 * cosTz);
+  const sideDepth = 19.0 * (Math.cos(sideAngle) - 1) * 0.55;
 
-  return { x, y, z, upDot: cosTx * cosTz };
+  const z = -SPHERE_RADIUS * sinTz + sideDepth;
+  const y = SPHERE_RADIUS * (cosTz - 1);
+
+  return { x, y, z, upDot: cosTz * Math.cos(sideAngle) };
 }
 
 function buildCurvedTileGeometry(width, height, segX = 14, segY = 8) {
@@ -75,17 +75,17 @@ export default function GlobeCanvas({ projects, dimmed, onSelectProject }) {
     const scene = new THREE.Scene();
     scene.background = new THREE.Color('#181616');
     // Smooth horizon fog fading the distant top & side flanks into charcoal #181616
-    scene.fog = new THREE.Fog('#181616', 12.5, 25.5);
+    scene.fog = new THREE.Fog('#181616', 11.8, 24.0);
 
     const isMobile = width < 768;
-    const camera = new THREE.PerspectiveCamera(isMobile ? 58 : 42, width / height, 0.1, 100);
-    // Elevated vantage so the planetary horizon crest sits right under the floating glass navbar
+    const camera = new THREE.PerspectiveCamera(isMobile ? 54 : 38, width / height, 0.1, 100);
+    // Low sweeping horizon angle matching labs.griflan.com (level foreground + receding upper row)
     if (isMobile) {
-      camera.position.set(0, 7.6, 9.4);
-      camera.lookAt(0, -2.5, -0.4);
+      camera.position.set(0, 5.4, 10.6);
+      camera.lookAt(0, -1.2, -2.8);
     } else {
-      camera.position.set(0, 6.9, 7.5);
-      camera.lookAt(0, -2.6, -0.2);
+      camera.position.set(0, 4.35, 9.8);
+      camera.lookAt(0, -1.05, -3.4);
     }
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
@@ -182,12 +182,12 @@ export default function GlobeCanvas({ projects, dimmed, onSelectProject }) {
     // Seamless 7 x 6 infinite toroidal grid with exact ~3-across editorial breathing room
     const COLS = 7;
     const ROWS = 6;
-    const CELL_W = 5.35;
-    const CELL_H = 3.95;
+    const CELL_W = 5.45;
+    const CELL_H = 4.65;
     const SPAN_W = COLS * CELL_W;
     const SPAN_H = ROWS * CELL_H;
-    const CLUSTER_W = 4.05;
-    const CLUSTER_H = 2.02;
+    const CLUSTER_W = 4.15;
+    const CLUSTER_H = 2.08;
 
     const clusterMeshes = [];
     const clusterGroup = new THREE.Group();
@@ -295,14 +295,14 @@ export default function GlobeCanvas({ projects, dimmed, onSelectProject }) {
       const w = container.clientWidth || window.innerWidth;
       const h = container.clientHeight || window.innerHeight;
       const mobile = w < 768;
-      camera.fov = mobile ? 58 : 42;
+      camera.fov = mobile ? 54 : 38;
       camera.aspect = w / h;
       if (mobile) {
-        camera.position.set(0, 7.6, 9.4);
-        camera.lookAt(0, -2.5, -0.4);
+        camera.position.set(0, 5.4, 10.6);
+        camera.lookAt(0, -1.2, -2.8);
       } else {
-        camera.position.set(0, 6.9, 7.5);
-        camera.lookAt(0, -2.6, -0.2);
+        camera.position.set(0, 4.35, 9.8);
+        camera.lookAt(0, -1.05, -3.4);
       }
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
