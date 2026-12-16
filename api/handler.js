@@ -47,20 +47,38 @@ function hashPassword(password, salt) {
 }
 
 function readAdminConfig() {
-  ensureDirs();
-  if (!fs.existsSync(ADMIN_PATH)) {
-    const salt = crypto.randomBytes(16).toString('hex');
-    const secret = crypto.randomBytes(32).toString('hex');
-    const config = {
+  const deterministicSecret = crypto
+    .createHash('sha256')
+    .update(`${DEFAULT_USERNAME}:${DEFAULT_PASSWORD}:${process.env.SUPABASE_DB_PASSWORD || 'secret'}`)
+    .digest('hex');
+
+  try {
+    ensureDirs();
+    if (!fs.existsSync(ADMIN_PATH)) {
+      const salt = crypto.createHash('sha256').update(DEFAULT_USERNAME).digest('hex').slice(0, 32);
+      const config = {
+        username: DEFAULT_USERNAME,
+        salt,
+        passwordHash: hashPassword(DEFAULT_PASSWORD, salt),
+        tokenSecret: deterministicSecret
+      };
+      try {
+        fs.writeFileSync(ADMIN_PATH, JSON.stringify(config, null, 2), 'utf-8');
+      } catch {
+        // Read-only serverless filesystem (e.g. Netlify Functions)
+      }
+      return config;
+    }
+    return JSON.parse(fs.readFileSync(ADMIN_PATH, 'utf-8'));
+  } catch {
+    const salt = crypto.createHash('sha256').update(DEFAULT_USERNAME).digest('hex').slice(0, 32);
+    return {
       username: DEFAULT_USERNAME,
       salt,
       passwordHash: hashPassword(DEFAULT_PASSWORD, salt),
-      tokenSecret: secret
+      tokenSecret: deterministicSecret
     };
-    fs.writeFileSync(ADMIN_PATH, JSON.stringify(config, null, 2), 'utf-8');
-    return config;
   }
-  return JSON.parse(fs.readFileSync(ADMIN_PATH, 'utf-8'));
 }
 
 function writeAdminConfig(config) {
@@ -111,6 +129,14 @@ function sendJson(res, status, payload) {
 }
 
 function readBody(req) {
+  if (typeof req.rawBody === 'string') {
+    if (!req.rawBody) return Promise.resolve({});
+    try {
+      return Promise.resolve(JSON.parse(req.rawBody));
+    } catch {
+      return Promise.reject(new Error('Invalid JSON body'));
+    }
+  }
   return new Promise((resolve, reject) => {
     const chunks = [];
     let total = 0;
