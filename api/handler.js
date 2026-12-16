@@ -53,32 +53,28 @@ function readAdminConfig() {
     .digest('hex');
 
   try {
-    ensureDirs();
-    if (!fs.existsSync(ADMIN_PATH)) {
-      const salt = crypto.createHash('sha256').update(DEFAULT_USERNAME).digest('hex').slice(0, 32);
-      const config = {
-        username: DEFAULT_USERNAME,
-        salt,
-        passwordHash: hashPassword(DEFAULT_PASSWORD, salt),
-        tokenSecret: deterministicSecret
-      };
-      try {
-        fs.writeFileSync(ADMIN_PATH, JSON.stringify(config, null, 2), 'utf-8');
-      } catch {
-        // Read-only serverless filesystem (e.g. Netlify Functions)
-      }
-      return config;
+    if (fs.existsSync(ADMIN_PATH)) {
+      return JSON.parse(fs.readFileSync(ADMIN_PATH, 'utf-8'));
     }
-    return JSON.parse(fs.readFileSync(ADMIN_PATH, 'utf-8'));
   } catch {
-    const salt = crypto.createHash('sha256').update(DEFAULT_USERNAME).digest('hex').slice(0, 32);
-    return {
-      username: DEFAULT_USERNAME,
-      salt,
-      passwordHash: hashPassword(DEFAULT_PASSWORD, salt),
-      tokenSecret: deterministicSecret
-    };
+    // Ignore read errors on serverless
   }
+
+  const salt = crypto.createHash('sha256').update(DEFAULT_USERNAME).digest('hex').slice(0, 32);
+  const config = {
+    username: DEFAULT_USERNAME,
+    salt,
+    passwordHash: hashPassword(DEFAULT_PASSWORD, salt),
+    tokenSecret: deterministicSecret
+  };
+
+  try {
+    ensureDirs();
+    fs.writeFileSync(ADMIN_PATH, JSON.stringify(config, null, 2), 'utf-8');
+  } catch {
+    // Read-only serverless filesystem (e.g. Netlify Functions) — use deterministic in-memory config
+  }
+  return config;
 }
 
 function writeAdminConfig(config) {
@@ -116,10 +112,61 @@ function isAuthorized(req) {
   return verifyToken(token, cfg.tokenSecret);
 }
 
+const DEFAULT_PROFILE = {
+  firstName: 'Animesh',
+  lastName: 'Kumar',
+  role: 'Motion & Graphic Designer',
+  taglineLeft: 'Motion + Graphic + AI',
+  taglineRight: 'Crafting Visuals That Hit Hard',
+  aboutHeading: 'ANIMESH KUMAR',
+  aboutParagraphs: [
+    'Creative Motion Graphics & Graphic Designer with 4+ years of experience in motion design, graphic design, video editing, and visual communication.',
+    'Experienced in creating engaging promotional videos, brand identities, social media creatives, marketing campaigns, and AI-powered visual content for 8+ ambitious brands.',
+    'Combining kinetic storytelling in After Effects and Premiere Pro with sharp brand direction in Photoshop and Illustrator to build visuals that stop the scroll.'
+  ],
+  phone: '+91 9123179752',
+  email: 'animesh913513@gmail.com',
+  behance: 'https://www.behance.net/animeshk',
+  behanceDisplay: 'www.behance.net/animeshk',
+  location: 'Mumbai, India',
+  tickerItems: [
+    'SENIOR MOTION GRAPHIC DESIGNER AT PURPLE FOX LEISURE',
+    '4+ YEARS IN MOTION DESIGN & VISUAL COMMUNICATION',
+    '8+ BRANDS SCALED WITH PROMOTIONAL VIDEOS & MOTION GRAPHICS',
+    'AI-POWERED CREATIVE CAMPAIGNS & VISUAL STORYTELLING',
+    'AFTER EFFECTS • PREMIERE PRO • PHOTOSHOP • ILLUSTRATOR',
+    'VFX COMPOSITING & EDITING — ARENA ANIMATION MUMBAI',
+    'OPEN FOR BRAND CAMPAIGNS & MOTION COLLABORATIONS'
+  ]
+};
+
+const DEFAULT_EDUCATION = [
+  {
+    id: 'edu-1',
+    degree: 'VFX Compositing & Editing',
+    institution: 'Arena Animation Institute, Andheri West (Mumbai)',
+    period: '2022 – 2024'
+  },
+  {
+    id: 'edu-2',
+    degree: 'Bachelor of Commerce',
+    institution: 'Yashwantrao Chavan Maharashtra Open University',
+    period: '2018 – 2022'
+  }
+];
+
 function readStaticProfile() {
-  ensureDirs();
-  const raw = JSON.parse(fs.readFileSync(DATA_PATH, 'utf-8'));
-  return { profile: raw.profile, education: raw.education };
+  try {
+    if (fs.existsSync(DATA_PATH)) {
+      const raw = JSON.parse(fs.readFileSync(DATA_PATH, 'utf-8'));
+      if (raw && raw.profile) {
+        return { profile: raw.profile, education: raw.education || DEFAULT_EDUCATION };
+      }
+    }
+  } catch {
+    // Fallback to embedded profile on serverless platforms (Netlify)
+  }
+  return { profile: DEFAULT_PROFILE, education: DEFAULT_EDUCATION };
 }
 
 function sendJson(res, status, payload) {

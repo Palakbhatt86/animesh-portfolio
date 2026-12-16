@@ -20,6 +20,31 @@ function parseRoute() {
   return { view: 'home', slug: null };
 }
 
+const FALLBACK_DATA = {
+  profile: {
+    firstName: 'Animesh',
+    lastName: 'Kumar',
+    role: 'Motion & Graphic Designer',
+    taglineLeft: 'Motion + Graphic + AI',
+    taglineRight: 'Crafting Visuals That Hit Hard',
+    aboutHeading: 'ANIMESH KUMAR',
+    aboutParagraphs: [
+      'Creative Motion Graphics & Graphic Designer with 4+ years of experience in motion design, graphic design, video editing, and visual communication.'
+    ],
+    phone: '+91 9123179752',
+    email: 'animesh913513@gmail.com',
+    behance: 'https://www.behance.net/animeshk',
+    behanceDisplay: 'www.behance.net/animeshk',
+    location: 'Mumbai, India',
+    tickerItems: ['MOTION & GRAPHIC DESIGNER', '4+ YEARS EXPERIENCE']
+  },
+  projects: [],
+  experience: [],
+  skills: [],
+  education: [],
+  inquiries: []
+};
+
 export default function App() {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -32,11 +57,17 @@ export default function App() {
         headers: token ? { Authorization: `Bearer ${token}` } : {}
       });
       const json = await res.json();
-      setData(json);
+      if (res.ok && json && json.profile) {
+        setData(json);
+      } else {
+        console.error('Portfolio API error:', json);
+        setData((prev) => prev || FALLBACK_DATA);
+      }
     } catch (err) {
       console.error('Failed to load portfolio:', err);
+      setData((prev) => prev || FALLBACK_DATA);
     } finally {
-      setTimeout(() => setLoading(false), 450);
+      setTimeout(() => setLoading(false), 350);
     }
   }, []);
 
