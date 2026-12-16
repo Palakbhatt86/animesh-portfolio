@@ -69,16 +69,16 @@ export default function GlobeCanvas({ projects, dimmed, onSelectProject }) {
     const scene = new THREE.Scene();
     scene.background = new THREE.Color('#181616');
     // Smooth horizon fog fading the distant top crest & far flanks into charcoal #181616
-    scene.fog = new THREE.Fog('#181616', 14.5, 31.0);
+    scene.fog = new THREE.Fog('#181616', 18.0, 36.5);
 
     const isMobile = width < 768;
-    const camera = new THREE.PerspectiveCamera(isMobile ? 54 : 40, width / height, 0.1, 120);
-    // Low panoramic vantage so the rolling horizon crest emerges cleanly right beneath the header
+    const camera = new THREE.PerspectiveCamera(isMobile ? 56 : 44, width / height, 0.1, 140);
+    // Zoomed-out panoramic vantage so the rolling horizon crest & 3+ clusters sit comfortably in view
     if (isMobile) {
-      camera.position.set(0, 7.6, 12.6);
+      camera.position.set(0, 9.0, 15.2);
       camera.lookAt(0, -1.7, -2.0);
     } else {
-      camera.position.set(0, 6.4, 11.4);
+      camera.position.set(0, 7.8, 14.2);
       camera.lookAt(0, -1.65, -2.0);
     }
 
@@ -290,13 +290,13 @@ export default function GlobeCanvas({ projects, dimmed, onSelectProject }) {
       const w = container.clientWidth || window.innerWidth;
       const h = container.clientHeight || window.innerHeight;
       const mobile = w < 768;
-      camera.fov = mobile ? 54 : 40;
+      camera.fov = mobile ? 56 : 44;
       camera.aspect = w / h;
       if (mobile) {
-        camera.position.set(0, 7.6, 12.6);
+        camera.position.set(0, 9.0, 15.2);
         camera.lookAt(0, -1.7, -2.0);
       } else {
-        camera.position.set(0, 6.4, 11.4);
+        camera.position.set(0, 7.8, 14.2);
         camera.lookAt(0, -1.65, -2.0);
       }
       camera.updateProjectionMatrix();
