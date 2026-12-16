@@ -207,11 +207,11 @@ export default function GlobeCanvas({ projects, dimmed, onSelectProject }) {
       }
     }
 
-    // Interactive state — smooth continuous downward road-slope flow
+    // Interactive state — smooth continuous vertical downward road flow by default
     let offsetX = 0.0;
     let offsetY = 2.35;
     let velX = 0.0;
-    let velY = -0.014;
+    let velY = -0.024;
     let isDragging = false;
     let lastPointer = { x: 0, y: 0 };
     let totalDragDist = 0;
@@ -304,10 +304,10 @@ export default function GlobeCanvas({ projects, dimmed, onSelectProject }) {
       frameCount++;
 
       if (!isDragging) {
-        // Smooth, steady downhill road flow (gently slows on hover for easy clicking)
-        const hoverDamp = hoveredMesh ? 0.28 : 1.0;
+        // Smooth, steady vertical downward road flow by default (gently eases on hover for easy clicking)
+        const hoverDamp = hoveredMesh ? 0.45 : 1.0;
         const targetDriftX = 0.0;
-        const targetDriftY = -0.014 * hoverDamp;
+        const targetDriftY = -0.024 * hoverDamp;
         velX = velX * 0.92 + targetDriftX * 0.08;
         velY = velY * 0.94 + targetDriftY * 0.06;
         offsetX += velX;
@@ -321,10 +321,10 @@ export default function GlobeCanvas({ projects, dimmed, onSelectProject }) {
         const v = wrap(mesh.userData.baseV + offsetY, SPAN_H);
 
         // Smooth fade into the distant top horizon & far side edges
-        const topFade = v > 15 ? Math.max(0, 1 - (v - 15) / 6) : 1;
+        const topFade = v > 14 ? Math.max(0, 1 - (v - 14) / 4) : 1;
         const sideFade = Math.abs(u) > 20 ? Math.max(0, 1 - (Math.abs(u) - 20) / 5) : 1;
         const edgeFade = topFade * sideFade;
-        mesh.visible = edgeFade > 0.01 && v > -14;
+        mesh.visible = edgeFade > 0.01 && v > -16;
         if (!mesh.visible) return;
 
         mesh.material.opacity = 0.98 * edgeFade;
