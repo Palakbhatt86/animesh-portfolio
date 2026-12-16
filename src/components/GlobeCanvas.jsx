@@ -5,14 +5,17 @@ import { createClusterCanvas } from '../lib/tileRenderer';
 const WATERFALL_RADIUS = 13.0;
 const WATERFALL_CREST_V = 11.0;
 
-// Projects (u, v) onto a 3D cylindrical waterfall sheet:
-// Straight across horizontally (x = u) and curving smoothly over a top lip
-// directly out from underneath the Animesh Kumar header, then cascading downward.
+// Projects (u, v) onto a 3D tapered waterfall sheet:
+// Narrow at the top crest (pouring out from beneath the Animesh Kumar header)
+// and flaring smoothly outward to full screen width at the bottom.
 function projectToWaterfall(u, v) {
   const phi = Math.max(-0.35, Math.min(1.48, (WATERFALL_CREST_V - v) / WATERFALL_RADIUS));
   const cosP = Math.cos(phi);
   const sinP = Math.sin(phi);
-  const x = u;
+  // Smooth waterfall flare: 44% width at the top lip -> 100% full screen width at the bottom
+  const t = Math.max(0, Math.min(1, (phi + 0.15) / 1.45));
+  const flare = 0.44 + 0.56 * (t * t * (3 - 2 * t));
+  const x = u * flare;
   const y = WATERFALL_RADIUS * (cosP - 1);
   const z = WATERFALL_RADIUS * sinP;
   return { x, y, z, ny: cosP, nz: sinP };
