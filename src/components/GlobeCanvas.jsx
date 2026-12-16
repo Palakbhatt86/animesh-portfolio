@@ -2,46 +2,42 @@ import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { createClusterCanvas } from '../lib/tileRenderer';
 
-const RX = 24.0; // Wide gentle horizontal arch (subtle flank roll, never a tight ball)
-const RZ = 22.0; // Smooth rolling horizon crest along the road axis
-const SLOPE_TILT = 0.16; // Downward architectural road slope toward the viewer
+const WATERFALL_RADIUS = 13.0;
+const WATERFALL_CREST_V = 11.0;
 
-// Projects (u, v) onto a wide rolling road with a smooth curved horizon crest & gentle flank drop-off
-function projectToRollingRoad(u, v) {
-  const tx = Math.max(-1.05, Math.min(1.05, u / RX));
-  const tz = Math.max(-1.05, Math.min(1.05, v / RZ));
-
-  const cosTx = Math.cos(tx);
-  const sinTx = Math.sin(tx);
-  const cosTz = Math.cos(tz);
-  const sinTz = Math.sin(tz);
-
-  const x = RX * sinTx;
-  const z = -RZ * sinTz;
-  const y = RX * (cosTx - 1) * 0.55 + RZ * (cosTz - 1) * 0.85 + v * SLOPE_TILT;
-
-  return { x, y, z, fade: cosTx * cosTz };
+// Projects (u, v) onto a 3D cylindrical waterfall sheet:
+// Straight across horizontally (x = u) and curving smoothly over a top lip
+// directly out from underneath the Animesh Kumar header, then cascading downward.
+function projectToWaterfall(u, v) {
+  const phi = Math.max(-0.35, Math.min(1.48, (WATERFALL_CREST_V - v) / WATERFALL_RADIUS));
+  const cosP = Math.cos(phi);
+  const sinP = Math.sin(phi);
+  const x = u;
+  const y = WATERFALL_RADIUS * (cosP - 1);
+  const z = WATERFALL_RADIUS * sinP;
+  return { x, y, z, ny: cosP, nz: sinP };
 }
 
-function buildCurvedTileGeometry(width, height, segX = 12, segY = 8) {
+function buildCurvedTileGeometry(width, height, segX = 4, segY = 12) {
   return new THREE.PlaneGeometry(width, height, segX, segY);
 }
 
 function deformGeometry(geom, centerU, centerV, width, height) {
   const pos = geom.attributes.position;
-  const segX = 12;
-  const segY = 8;
+  const segX = 4;
+  const segY = 12;
   let idx = 0;
-  const lift = 0.04;
+  const lift = 0.05;
   for (let iy = 0; iy <= segY; iy++) {
-    // fy = +0.5 is top edge of tile (further toward horizon -> larger v)
+    // fy = +0.5 is top edge of tile (closer to the waterfall crest -> larger v)
     const fy = 0.5 - iy / segY;
     for (let ix = 0; ix <= segX; ix++) {
       const fx = ix / segX - 0.5;
       const u = centerU + fx * width;
       const v = centerV + fy * height;
-      const p = projectToRollingRoad(u, v);
-      pos.setXYZ(idx, p.x, p.y + lift, p.z + lift * 0.25);
+      const p = projectToWaterfall(u, v);
+      // Slight lift along the outward waterfall normal above the wireframe grid
+      pos.setXYZ(idx, p.x, p.y + p.ny * lift, p.z + p.nz * lift);
       idx++;
     }
   }
@@ -68,18 +64,18 @@ export default function GlobeCanvas({ projects, dimmed, onSelectProject }) {
 
     const scene = new THREE.Scene();
     scene.background = new THREE.Color('#181616');
-    // Smooth horizon fog fading the distant top crest & far flanks into charcoal #181616
-    scene.fog = new THREE.Fog('#181616', 18.0, 36.5);
+    // Soft mist fog fading the top waterfall crest into charcoal #181616 beneath the header
+    scene.fog = new THREE.Fog('#181616', 17.5, 31.0);
 
     const isMobile = width < 768;
-    const camera = new THREE.PerspectiveCamera(isMobile ? 56 : 44, width / height, 0.1, 140);
-    // Zoomed-out panoramic vantage so the rolling horizon crest & 3+ clusters sit comfortably in view
+    const camera = new THREE.PerspectiveCamera(isMobile ? 54 : 40, width / height, 0.1, 120);
+    // Vantage facing the 3D waterfall cascading out from beneath the Animesh Kumar header
     if (isMobile) {
-      camera.position.set(0, 9.0, 15.2);
-      camera.lookAt(0, -1.7, -2.0);
+      camera.position.set(0, 2.2, 25.0);
+      camera.lookAt(0, -4.4, 6.0);
     } else {
-      camera.position.set(0, 7.8, 14.2);
-      camera.lookAt(0, -1.65, -2.0);
+      camera.position.set(0, 1.6, 23.5);
+      camera.lookAt(0, -4.2, 6.0);
     }
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
@@ -97,16 +93,15 @@ export default function GlobeCanvas({ projects, dimmed, onSelectProject }) {
     const gridGroup = new THREE.Group();
     scene.add(gridGroup);
 
-    const GRID_STEP = 1.25;
-    const MAX_ARC_X = 25;
-    const MAX_ARC_Z = 22;
+    const GRID_STEP = 1.35;
+    const MAX_ARC_X = 28;
     const vLines = [];
     const hLines = [];
 
     const V_COUNT = 22;
     for (let ix = -V_COUNT; ix <= V_COUNT; ix++) {
       const pts = [];
-      for (let s = -32; s <= 32; s++) {
+      for (let s = 0; s <= 36; s++) {
         pts.push(new THREE.Vector3());
       }
       const g = new THREE.BufferGeometry().setFromPoints(pts);
@@ -116,10 +111,10 @@ export default function GlobeCanvas({ projects, dimmed, onSelectProject }) {
       vLines.push({ base: ix * GRID_STEP, geom: g });
     }
 
-    const H_COUNT = 20;
+    const H_COUNT = 16;
     for (let iz = -H_COUNT; iz <= H_COUNT; iz++) {
       const pts = [];
-      for (let s = -32; s <= 32; s++) {
+      for (let s = -16; s <= 16; s++) {
         pts.push(new THREE.Vector3());
       }
       const g = new THREE.BufferGeometry().setFromPoints(pts);
@@ -137,9 +132,10 @@ export default function GlobeCanvas({ projects, dimmed, onSelectProject }) {
         const pos = geom.attributes.position;
         const u = base + modX;
         let idx = 0;
-        for (let s = -32; s <= 32; s++) {
-          const v = (s / 32) * MAX_ARC_Z;
-          const p = projectToRollingRoad(u, v);
+        for (let s = 0; s <= 36; s++) {
+          // Span from waterfall crest (v = +15) down to bottom drop (v = -9)
+          const v = 15 - (s / 36) * 24;
+          const p = projectToWaterfall(u, v);
           pos.setXYZ(idx, p.x, p.y, p.z);
           idx++;
         }
@@ -150,9 +146,9 @@ export default function GlobeCanvas({ projects, dimmed, onSelectProject }) {
         const pos = geom.attributes.position;
         const v = base + modY;
         let idx = 0;
-        for (let s = -32; s <= 32; s++) {
-          const u = (s / 32) * MAX_ARC_X;
-          const p = projectToRollingRoad(u, v);
+        for (let s = -16; s <= 16; s++) {
+          const u = (s / 16) * MAX_ARC_X;
+          const p = projectToWaterfall(u, v);
           pos.setXYZ(idx, p.x, p.y, p.z);
           idx++;
         }
@@ -174,15 +170,15 @@ export default function GlobeCanvas({ projects, dimmed, onSelectProject }) {
     });
     const textures = clusterEntries.map((e) => e.texture);
 
-    // Panoramic 7 x 7 infinite toroidal grid with wide dark runway between rows
+    // Panoramic 7 x 7 infinite toroidal grid with wide wireframe spacing between rows & columns
     const COLS = 7;
     const ROWS = 7;
-    const CELL_W = 5.95;
-    const CELL_H = 6.2;
+    const CELL_W = 6.25;
+    const CELL_H = 5.15;
     const SPAN_W = COLS * CELL_W;
     const SPAN_H = ROWS * CELL_H;
-    const CLUSTER_W = 4.35;
-    const CLUSTER_H = 2.55;
+    const CLUSTER_W = 4.25;
+    const CLUSTER_H = 2.45;
 
     const clusterMeshes = [];
     const clusterGroup = new THREE.Group();
@@ -194,7 +190,7 @@ export default function GlobeCanvas({ projects, dimmed, onSelectProject }) {
         for (let c = 0; c < COLS; c++) {
           const projIndex = count % safeProjects.length;
           const proj = safeProjects[projIndex];
-          const geom = buildCurvedTileGeometry(CLUSTER_W, CLUSTER_H, 12, 8);
+          const geom = buildCurvedTileGeometry(CLUSTER_W, CLUSTER_H, 4, 12);
           const mat = new THREE.MeshBasicMaterial({
             map: textures[projIndex],
             transparent: true,
@@ -290,14 +286,14 @@ export default function GlobeCanvas({ projects, dimmed, onSelectProject }) {
       const w = container.clientWidth || window.innerWidth;
       const h = container.clientHeight || window.innerHeight;
       const mobile = w < 768;
-      camera.fov = mobile ? 56 : 44;
+      camera.fov = mobile ? 54 : 40;
       camera.aspect = w / h;
       if (mobile) {
-        camera.position.set(0, 9.0, 15.2);
-        camera.lookAt(0, -1.7, -2.0);
+        camera.position.set(0, 2.2, 25.0);
+        camera.lookAt(0, -4.4, 6.0);
       } else {
-        camera.position.set(0, 7.8, 14.2);
-        camera.lookAt(0, -1.65, -2.0);
+        camera.position.set(0, 1.6, 23.5);
+        camera.lookAt(0, -4.2, 6.0);
       }
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
@@ -327,11 +323,13 @@ export default function GlobeCanvas({ projects, dimmed, onSelectProject }) {
       clusterMeshes.forEach((mesh) => {
         const u = wrap(mesh.userData.baseU + offsetX, SPAN_W);
         const v = wrap(mesh.userData.baseV + offsetY, SPAN_H);
-        const centerProj = projectToRollingRoad(u, v);
 
-        // Smooth fade past rolling horizon crest & far flanks
-        const edgeFade = Math.max(0, Math.min(1, (centerProj.fade - 0.18) / 0.32));
-        mesh.visible = edgeFade > 0.01 && v > -16;
+        // Smooth fade as rows pour over the top waterfall crest and exit at the bottom
+        const topFade = v > 10.5 ? Math.max(0, 1 - (v - 10.5) / 3.5) : 1;
+        const bottomFade = v < -7.5 ? Math.max(0, 1 - (-7.5 - v) / 3.0) : 1;
+        const sideFade = Math.abs(u) > 20 ? Math.max(0, 1 - (Math.abs(u) - 20) / 5) : 1;
+        const edgeFade = topFade * bottomFade * sideFade;
+        mesh.visible = edgeFade > 0.01 && v > -10.5 && v < 14.5;
         if (!mesh.visible) return;
 
         mesh.material.opacity = 0.98 * edgeFade;
