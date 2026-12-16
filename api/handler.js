@@ -642,6 +642,15 @@ export async function handleApiRequest(req, res) {
       return sendJson(res, 200, { ok: true, permanentlyDeleted: true });
     }
 
+    // Provide public Supabase Storage upload config to authenticated Admin for direct large video uploads
+    if (pathname === '/api/upload-config' && method === 'GET') {
+      return sendJson(res, 200, {
+        supabaseUrl: process.env.SUPABASE_URL || '',
+        supabaseKey: process.env.SUPABASE_PUBLISHABLE_KEY || '',
+        bucket: getStorageBucket()
+      });
+    }
+
     // RESOLVE EXTERNAL SHARE URLS (e.g. instagram.com/share/..., og:image / og:video)
     if (pathname === '/api/resolve-media' && method === 'POST') {
       const body = await readBody(req);

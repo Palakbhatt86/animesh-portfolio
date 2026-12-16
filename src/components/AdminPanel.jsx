@@ -21,6 +21,7 @@ import {
   Link2
 } from 'lucide-react';
 import { parseMediaUrl } from '../lib/mediaUrl';
+import { createClient } from '@supabase/supabase-js';
 
 const PATTERNS = ['kinetic', 'bold-type', 'waveform', 'grid-poster', 'rings', 'horizon'];
 
@@ -305,42 +306,95 @@ export default function AdminPanel({ data, onRefresh, onExit }) {
   const handleUploadTileMedia = async (tileIndex, file) => {
     if (!file) return;
     setUploadingTileIdx(tileIndex);
-    const detected = await detectFileLayout(file);
-    const reader = new FileReader();
-    reader.onload = async () => {
+    try {
+      const detected = await detectFileLayout(file);
+      const isVid = file.type.startsWith('video/');
+
+      // 1. Try direct browser-to-Supabase Storage upload (bypasses Netlify 6 MB function payload limit for large videos!)
       try {
-        const res = await adminFetch('/api/upload', {
-          method: 'POST',
-          body: JSON.stringify({ filename: file.name, dataUrl: reader.result })
-        });
-        const json = await res.json();
-        if (res.ok && json.url) {
-          setEditingProject((prev) => {
-            const nextTiles = [...prev.tiles];
-            const cur = nextTiles[tileIndex];
-            const keepExplicit = cur.layout && cur.layout !== 'auto';
-            nextTiles[tileIndex] = {
-              ...cur,
-              image: json.url,
-              mediaType: json.mediaType || (file.type.startsWith('video/') ? 'video' : 'image'),
-              layout: keepExplicit ? cur.layout : detected.layout,
-              customRatio: keepExplicit ? cur.customRatio || '' : detected.customRatio
-            };
-            return { ...prev, tiles: nextTiles };
+        const cfgRes = await adminFetch('/api/upload-config');
+        const cfg = await cfgRes.json();
+        if (cfgRes.ok && cfg.supabaseUrl && cfg.supabaseKey && cfg.bucket) {
+          const sb = createClient(cfg.supabaseUrl, cfg.supabaseKey);
+          const ext = (file.name.split('.').pop() || (isVid ? 'mp4' : 'png'))
+            .toLowerCase()
+            .replace(/[^a-z0-9]/g, '');
+          const safeBase = file.name
+            .replace(/\.[^.]+$/, '')
+            .replace(/[^a-zA-Z0-9_-]/g, '_')
+            .slice(0, 40);
+          const storagePath = `projects/${Date.now()}-${safeBase}.${ext || (isVid ? 'mp4' : 'png')}`;
+
+          const { error: upErr } = await sb.storage.from(cfg.bucket).upload(storagePath, file, {
+            contentType: file.type || (isVid ? 'video/mp4' : 'image/png'),
+            upsert: true
           });
-          showToast(
-            `${json.mediaType === 'video' ? 'Video' : 'Image'} uploaded (${detected.customRatio || detected.layout})`
-          );
-        } else {
-          showToast(json.error || 'Upload failed');
+
+          if (!upErr) {
+            const { data: pub } = sb.storage.from(cfg.bucket).getPublicUrl(storagePath);
+            setEditingProject((prev) => {
+              const nextTiles = [...prev.tiles];
+              const cur = nextTiles[tileIndex];
+              const keepExplicit = cur.layout && cur.layout !== 'auto';
+              nextTiles[tileIndex] = {
+                ...cur,
+                image: pub.publicUrl,
+                mediaType: isVid ? 'video' : 'image',
+                layout: keepExplicit ? cur.layout : detected.layout,
+                customRatio: keepExplicit ? cur.customRatio || '' : detected.customRatio
+              };
+              return { ...prev, tiles: nextTiles };
+            });
+            showToast(`${isVid ? 'Video' : 'Image'} uploaded (${detected.customRatio || detected.layout})`);
+            setUploadingTileIdx(null);
+            return;
+          }
+          console.warn('Direct Supabase upload error:', upErr.message);
         }
-      } catch {
-        showToast('Upload failed');
-      } finally {
-        setUploadingTileIdx(null);
+      } catch (directErr) {
+        console.warn('Direct upload fallback to /api/upload:', directErr.message);
       }
-    };
-    reader.readAsDataURL(file);
+
+      // 2. Fallback to /api/upload for small files
+      const reader = new FileReader();
+      reader.onload = async () => {
+        try {
+          const res = await adminFetch('/api/upload', {
+            method: 'POST',
+            body: JSON.stringify({ filename: file.name, dataUrl: reader.result })
+          });
+          const json = await res.json();
+          if (res.ok && json.url) {
+            setEditingProject((prev) => {
+              const nextTiles = [...prev.tiles];
+              const cur = nextTiles[tileIndex];
+              const keepExplicit = cur.layout && cur.layout !== 'auto';
+              nextTiles[tileIndex] = {
+                ...cur,
+                image: json.url,
+                mediaType: json.mediaType || (isVid ? 'video' : 'image'),
+                layout: keepExplicit ? cur.layout : detected.layout,
+                customRatio: keepExplicit ? cur.customRatio || '' : detected.customRatio
+              };
+              return { ...prev, tiles: nextTiles };
+            });
+            showToast(
+              `${json.mediaType === 'video' ? 'Video' : 'Image'} uploaded (${detected.customRatio || detected.layout})`
+            );
+          } else {
+            showToast(json.error || 'Upload failed (file may exceed size limit)');
+          }
+        } catch {
+          showToast('Upload failed');
+        } finally {
+          setUploadingTileIdx(null);
+        }
+      };
+      reader.readAsDataURL(file);
+    } catch {
+      showToast('Upload failed');
+      setUploadingTileIdx(null);
+    }
   };
 
   const saveProject = async (e) => {
