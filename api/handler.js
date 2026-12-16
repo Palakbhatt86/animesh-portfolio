@@ -13,11 +13,16 @@ const DATA_PATH = path.join(ROOT_DIR, 'data', 'portfolio.json');
 const ADMIN_PATH = path.join(ROOT_DIR, 'data', 'admin.json');
 const UPLOADS_DIR = path.join(ROOT_DIR, 'public', 'uploads');
 
-const DEFAULT_USERNAME = process.env.ADMIN_USERNAME || '';
-const DEFAULT_PASSWORD = process.env.ADMIN_PASSWORD || '';
-const SUPABASE_URL = process.env.SUPABASE_URL || '';
-const SUPABASE_PUBLISHABLE_KEY = process.env.SUPABASE_PUBLISHABLE_KEY || '';
-const STORAGE_BUCKET = process.env.SUPABASE_STORAGE_BUCKET || 'media';
+function getEnvAdminCreds() {
+  return {
+    username: String(process.env.ADMIN_USERNAME || '').trim(),
+    password: String(process.env.ADMIN_PASSWORD || '').trim()
+  };
+}
+
+function getStorageBucket() {
+  return String(process.env.SUPABASE_STORAGE_BUCKET || 'media').trim();
+}
 
 function getDatabaseUrl() {
   if (process.env.DATABASE_URL) return process.env.DATABASE_URL;
@@ -63,10 +68,25 @@ function hashPassword(password, salt) {
   return crypto.scryptSync(String(password), salt, 32).toString('hex');
 }
 
-function readAdminConfig() {
+async function readAdminConfig(pool) {
+  if (pool) {
+    try {
+      const res = await pool.query(
+        'SELECT username, salt, password_hash AS "passwordHash", token_secret AS "tokenSecret" FROM public.admin_settings WHERE id = $1',
+        ['primary']
+      );
+      if (res.rows.length > 0) {
+        return res.rows[0];
+      }
+    } catch {
+      // Table may not exist yet or pool unavailable — fall back to env/file
+    }
+  }
+
+  const { username, password } = getEnvAdminCreds();
   const deterministicSecret = crypto
     .createHash('sha256')
-    .update(`${DEFAULT_USERNAME}:${DEFAULT_PASSWORD}:${process.env.SUPABASE_DB_PASSWORD || 'secret'}`)
+    .update(`${username}:${password}:${process.env.SUPABASE_DB_PASSWORD || 'secret'}`)
     .digest('hex');
 
   try {
@@ -77,11 +97,11 @@ function readAdminConfig() {
     // Ignore read errors on serverless
   }
 
-  const salt = crypto.createHash('sha256').update(DEFAULT_USERNAME).digest('hex').slice(0, 32);
+  const salt = crypto.createHash('sha256').update(username || 'admin').digest('hex').slice(0, 32);
   const config = {
-    username: DEFAULT_USERNAME,
+    username,
     salt,
-    passwordHash: hashPassword(DEFAULT_PASSWORD, salt),
+    passwordHash: hashPassword(password, salt),
     tokenSecret: deterministicSecret
   };
 
@@ -89,14 +109,31 @@ function readAdminConfig() {
     ensureDirs();
     fs.writeFileSync(ADMIN_PATH, JSON.stringify(config, null, 2), 'utf-8');
   } catch {
-    // Read-only serverless filesystem (e.g. Netlify Functions) — use deterministic in-memory config
+    // Read-only serverless filesystem
   }
   return config;
 }
 
-function writeAdminConfig(config) {
-  ensureDirs();
-  fs.writeFileSync(ADMIN_PATH, JSON.stringify(config, null, 2), 'utf-8');
+async function writeAdminConfig(config, pool) {
+  if (pool) {
+    try {
+      await pool.query(
+        `INSERT INTO public.admin_settings (id, username, salt, password_hash, token_secret, updated_at)
+         VALUES ('primary', $1, $2, $3, $4, now())
+         ON CONFLICT (id) DO UPDATE
+         SET username = EXCLUDED.username, salt = EXCLUDED.salt, password_hash = EXCLUDED.password_hash, token_secret = EXCLUDED.token_secret, updated_at = now()`,
+        [config.username, config.salt, config.passwordHash, config.tokenSecret]
+      );
+    } catch {
+      // Ignore if table unavailable
+    }
+  }
+  try {
+    ensureDirs();
+    fs.writeFileSync(ADMIN_PATH, JSON.stringify(config, null, 2), 'utf-8');
+  } catch {
+    // Read-only serverless filesystem
+  }
 }
 
 function signToken(username, secret) {
@@ -122,10 +159,11 @@ function verifyToken(token, secret) {
   }
 }
 
-function isAuthorized(req) {
+async function isAuthorized(req, pool) {
   const authHeader = req.headers['authorization'] || '';
   const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
-  const cfg = readAdminConfig();
+  if (!token) return false;
+  const cfg = await readAdminConfig(pool);
   return verifyToken(token, cfg.tokenSecret);
 }
 
@@ -245,10 +283,21 @@ export async function handleApiRequest(req, res) {
   const supabase = getSupabaseClient();
 
   try {
+    // Safe health diagnostics (booleans only, never exposes secrets)
+    if (pathname === '/api/health' && method === 'GET') {
+      return sendJson(res, 200, {
+        ok: true,
+        hasDbUrl: Boolean(getDatabaseUrl()),
+        hasSupabaseUrl: Boolean(process.env.SUPABASE_URL),
+        hasSupabaseKey: Boolean(process.env.SUPABASE_PUBLISHABLE_KEY),
+        hasAdminEnv: Boolean(process.env.ADMIN_USERNAME && process.env.ADMIN_PASSWORD)
+      });
+    }
+
     // Public GET portfolio (live from Supabase Postgres, with automatic Supabase HTTPS REST fallback)
     if (pathname === '/api/portfolio' && method === 'GET') {
       const { profile, education } = readStaticProfile();
-      const authed = isAuthorized(req);
+      const authed = await isAuthorized(req, pool);
 
       if (pool) {
         try {
@@ -315,16 +364,16 @@ export async function handleApiRequest(req, res) {
     // Auth Login (Email + Password)
     if (pathname === '/api/auth/login' && method === 'POST') {
       const body = await readBody(req);
-      const cfg = readAdminConfig();
+      const cfg = await readAdminConfig(pool);
       const inputUser = String(body.email || body.username || '').trim().toLowerCase();
       const inputPass = String(body.password || body.passcode || '');
 
-      const expectedUser = cfg.username.toLowerCase();
+      const expectedUser = String(cfg.username || '').trim().toLowerCase();
       const candidateHash = hashPassword(inputPass, cfg.salt);
       const a = Buffer.from(candidateHash, 'hex');
       const b = Buffer.from(cfg.passwordHash, 'hex');
 
-      if (inputUser === expectedUser && a.length === b.length && crypto.timingSafeEqual(a, b)) {
+      if (expectedUser && inputUser === expectedUser && a.length === b.length && crypto.timingSafeEqual(a, b)) {
         const token = signToken(cfg.username, cfg.tokenSecret);
         return sendJson(res, 200, { ok: true, token, username: cfg.username });
       }
@@ -333,8 +382,8 @@ export async function handleApiRequest(req, res) {
 
     // Auth Verify
     if (pathname === '/api/auth/verify' && method === 'GET') {
-      if (isAuthorized(req)) {
-        const cfg = readAdminConfig();
+      if (await isAuthorized(req, pool)) {
+        const cfg = await readAdminConfig(pool);
         return sendJson(res, 200, { ok: true, username: cfg.username });
       }
       return sendJson(res, 401, { ok: false });
@@ -361,14 +410,14 @@ export async function handleApiRequest(req, res) {
     }
 
     // ===== ALL ROUTES BELOW REQUIRE ADMIN AUTH =====
-    if (!isAuthorized(req)) {
+    if (!(await isAuthorized(req, pool))) {
       return sendJson(res, 401, { error: 'Unauthorized. Please log in to Admin.' });
     }
 
     // Change Password
     if (pathname === '/api/auth/change-password' && method === 'POST') {
       const body = await readBody(req);
-      const cfg = readAdminConfig();
+      const cfg = await readAdminConfig(pool);
       const currentPass = String(body.currentPassword || '');
       const newPass = String(body.newPassword || '');
       const newUser = String(body.username || cfg.username).trim() || cfg.username;
@@ -392,7 +441,7 @@ export async function handleApiRequest(req, res) {
         passwordHash: hashPassword(newPass, nextSalt),
         tokenSecret: nextSecret
       };
-      writeAdminConfig(updatedCfg);
+      await writeAdminConfig(updatedCfg, pool);
       const token = signToken(updatedCfg.username, updatedCfg.tokenSecret);
       return sendJson(res, 200, { ok: true, token, username: updatedCfg.username });
     }
@@ -664,12 +713,13 @@ export async function handleApiRequest(req, res) {
       const buffer = Buffer.from(match[2], 'base64');
 
       if (supabase) {
+        const bucket = getStorageBucket();
         const { error: uploadErr } = await supabase.storage
-          .from(STORAGE_BUCKET)
+          .from(bucket)
           .upload(outName, buffer, { contentType, upsert: true });
 
         if (!uploadErr) {
-          const { data: pub } = supabase.storage.from(STORAGE_BUCKET).getPublicUrl(outName);
+          const { data: pub } = supabase.storage.from(bucket).getPublicUrl(outName);
           return sendJson(res, 201, { url: pub.publicUrl, mediaType: isVideo ? 'video' : 'image' });
         }
         console.warn('Supabase storage upload failed, falling back to local:', uploadErr.message);
