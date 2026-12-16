@@ -302,6 +302,79 @@ export default function AdminPanel({ data, onRefresh, onExit }) {
     });
   };
 
+  const handleTileUpload = async (idx, file) => {
+    if (!file) return;
+    const isVideo = file.type.startsWith('video/') || /\.(mp4|webm|mov|m4v|ogg)$/i.test(file.name);
+    const isImage = file.type.startsWith('image/') || /\.(png|jpe?g|webp|gif|avif|svg)$/i.test(file.name);
+    if (!isVideo && !isImage) {
+      showToast('Please select an image or video file');
+      return;
+    }
+    if (file.size > 1024 * 1024 * 1024) {
+      showToast('File exceeds 1 GB limit');
+      return;
+    }
+
+    setUploadingTileIdx(idx);
+    try {
+      let uploadedUrl = '';
+      const cfgRes = await adminFetch('/api/upload-config');
+      const cfg = cfgRes.ok ? await cfgRes.json() : {};
+
+      if (cfg.supabaseUrl && cfg.supabaseKey && cfg.bucket) {
+        const cleanName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+        const objectPath = `projects/${Date.now()}-${cleanName}`;
+        const uploadUrl = `${cfg.supabaseUrl.replace(/\/$/, '')}/storage/v1/object/${encodeURIComponent(cfg.bucket)}/${objectPath}`;
+        const putRes = await fetch(uploadUrl, {
+          method: 'POST',
+          headers: {
+            apikey: cfg.supabaseKey,
+            Authorization: `Bearer ${cfg.supabaseKey}`,
+            'x-upsert': 'true',
+            'Content-Type': file.type || (isVideo ? 'video/mp4' : 'image/png')
+          },
+          body: file
+        });
+        if (!putRes.ok) {
+          const errText = await putRes.text().catch(() => '');
+          throw new Error(errText || 'Direct upload failed');
+        }
+        uploadedUrl = `${cfg.supabaseUrl.replace(/\/$/, '')}/storage/v1/object/public/${encodeURIComponent(cfg.bucket)}/${objectPath}`;
+      } else {
+        const dataUrl = await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result);
+          reader.onerror = () => reject(new Error('Read failed'));
+          reader.readAsDataURL(file);
+        });
+        const res = await adminFetch('/api/upload', {
+          method: 'POST',
+          body: JSON.stringify({ filename: file.name, data: dataUrl })
+        });
+        const json = await res.json();
+        if (!res.ok || !json.url) throw new Error(json.error || 'Upload failed');
+        uploadedUrl = json.url;
+      }
+
+      setEditingProject((prev) => {
+        if (!prev) return prev;
+        const next = [...prev.tiles];
+        next[idx] = {
+          ...next[idx],
+          image: uploadedUrl,
+          mediaType: isVideo ? 'video' : 'image',
+          thumbnailUrl: ''
+        };
+        return { ...prev, tiles: next };
+      });
+      showToast(isVideo ? 'Video uploaded' : 'Image uploaded');
+    } catch (err) {
+      showToast(`Upload failed: ${err.message || 'Try a smaller file or link'}`);
+    } finally {
+      setUploadingTileIdx(null);
+    }
+  };
+
   const handleResolveMediaUrl = async (idx, rawUrl, explicitType) => {
     const trimmed = String(rawUrl || '').trim();
     if (!/^https?:\/\//i.test(trimmed)) return;
@@ -1158,10 +1231,24 @@ export default function AdminPanel({ data, onRefresh, onExit }) {
                             })()}
                         </div>
 
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="font-mono-ui text-[9px] uppercase tracking-wider text-[#181616]/45">
-                            {uploadingTileIdx === idx ? 'Resolving link...' : 'Link Type'}
-                          </span>
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <label className="inline-flex items-center gap-1.5 rounded-full border border-[#181616]/15 bg-white px-3 py-1 font-mono-ui text-[9.5px] font-medium uppercase tracking-wider text-[#181616]/80 transition-colors hover:border-[#ff3831] hover:text-[#ff3831] cursor-pointer">
+                            <Upload className="h-3 w-3" />
+                            <span>
+                              {uploadingTileIdx === idx ? 'Uploading...' : 'Upload Image / Video'}
+                            </span>
+                            <input
+                              type="file"
+                              accept="image/*,video/*"
+                              disabled={uploadingTileIdx === idx}
+                              onChange={(e) => {
+                                const file = e.target.files?.[0];
+                                e.target.value = '';
+                                if (file) handleTileUpload(idx, file);
+                              }}
+                              className="hidden"
+                            />
+                          </label>
                           <div className="flex items-center gap-1 rounded-full border border-[#181616]/10 bg-[#181616]/[0.03] p-0.5">
                             {[
                               { id: '', label: 'Auto' },
