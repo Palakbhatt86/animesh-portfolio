@@ -409,22 +409,22 @@ export default function GlobeCanvas({ projects, dimmed, onSelectProject }) {
         }`}
       />
 
-      {/* Solid top cap above the floating navbar so the globe never peeks above it, fading smoothly beneath the glass pill */}
+      {/* Solid top cap above the header so the road fades smoothly right below it */}
       <div
-        className="pointer-events-none fixed inset-x-0 top-0 z-10 h-[116px]"
+        className="pointer-events-none fixed inset-x-0 top-0 z-10 h-[156px]"
         style={{
           background:
-            'linear-gradient(180deg, #181616 0%, #181616 34%, rgba(24,22,22,0.55) 70%, transparent 100%)'
+            'linear-gradient(180deg, #181616 0%, #181616 42%, rgba(24,22,22,0.55) 76%, transparent 100%)'
         }}
       />
 
       {/* Live coordinate readouts */}
       {!dimmed && (
         <>
-          <div className="pointer-events-none fixed left-6 top-[128px] z-10 hidden font-mono-ui text-[12px] tracking-wider text-[#fffddb]/35 md:block">
+          <div className="pointer-events-none fixed left-6 top-[166px] z-10 hidden font-mono-ui text-[12px] tracking-wider text-[#fffddb]/35 md:block">
             {coords.x.toFixed(6)}
           </div>
-          <div className="pointer-events-none fixed right-6 top-[128px] z-10 hidden font-mono-ui text-[12px] tracking-wider text-[#fffddb]/35 md:block">
+          <div className="pointer-events-none fixed right-6 top-[166px] z-10 hidden font-mono-ui text-[12px] tracking-wider text-[#fffddb]/35 md:block">
             {coords.y.toFixed(6)}
           </div>
         </>

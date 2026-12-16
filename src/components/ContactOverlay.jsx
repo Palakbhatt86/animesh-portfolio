@@ -109,7 +109,7 @@ export default function ContactOverlay({ profile, onSubmitted }) {
   };
 
   return (
-    <div className="animate-fade-fast dark-scroll fixed inset-0 top-[58px] z-30 bg-[#181616]/80 backdrop-blur-2xl md:top-[118px]">
+    <div className="animate-fade-fast dark-scroll fixed inset-0 top-[68px] z-30 bg-[#181616]/80 backdrop-blur-2xl md:top-[148px]">
       <div className="mx-auto grid min-h-full max-w-[1440px] grid-cols-1 gap-4 p-4 md:grid-cols-11 md:p-6">
         {/* Left Column (4/11) */}
         <div className="glass-panel relative flex flex-col justify-between overflow-hidden rounded-[28px] px-7 pt-9 md:col-span-4 md:px-9 md:pt-10">
