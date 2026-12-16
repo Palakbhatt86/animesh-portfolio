@@ -7,8 +7,13 @@ import pg from 'pg';
 import { createClient } from '@supabase/supabase-js';
 
 const { Pool } = pg;
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const ROOT_DIR = path.resolve(__dirname, '..');
+let ROOT_DIR = process.cwd();
+try {
+  const __dirname = path.dirname(fileURLToPath(import.meta.url));
+  ROOT_DIR = path.resolve(__dirname, '..');
+} catch {
+  ROOT_DIR = process.cwd();
+}
 const DATA_PATH = path.join(ROOT_DIR, 'data', 'portfolio.json');
 const ADMIN_PATH = path.join(ROOT_DIR, 'data', 'admin.json');
 const UPLOADS_DIR = path.join(ROOT_DIR, 'public', 'uploads');
