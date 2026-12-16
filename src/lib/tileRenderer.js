@@ -126,7 +126,7 @@ function drawPattern(ctx, tile, x, y, w, h, isWide) {
 
 export function createClusterCanvas(project, onTextureUpdate) {
   const width = 1024;
-  const height = 512;
+  const height = 624;
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;

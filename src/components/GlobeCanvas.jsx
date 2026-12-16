@@ -178,15 +178,15 @@ export default function GlobeCanvas({ projects, dimmed, onSelectProject }) {
       return tex;
     });
 
-    // Seamless 7 x 6 infinite toroidal grid with exact ~3-across editorial breathing room
+    // Tight, taller 7 x 7 infinite toroidal grid with compact spacing between clusters
     const COLS = 7;
-    const ROWS = 6;
-    const CELL_W = 5.35;
-    const CELL_H = 4.25;
+    const ROWS = 7;
+    const CELL_W = 4.95;
+    const CELL_H = 3.25;
     const SPAN_W = COLS * CELL_W;
     const SPAN_H = ROWS * CELL_H;
-    const CLUSTER_W = 4.05;
-    const CLUSTER_H = 2.02;
+    const CLUSTER_W = 4.35;
+    const CLUSTER_H = 2.65;
 
     const clusterMeshes = [];
     const clusterGroup = new THREE.Group();
