@@ -222,11 +222,13 @@ export default function GlobeCanvas({ projects, dimmed, onSelectProject }) {
     // Interactive state
     let offsetX = 0.0;
     let offsetY = 1.25;
-    let velX = -0.0028;
-    let velY = 0.0014;
+    let velX = -0.0052;
+    let velY = -0.0036;
     let isDragging = false;
     let lastPointer = { x: 0, y: 0 };
     let totalDragDist = 0;
+    let camParallaxX = 0;
+    let camParallaxY = 0;
 
     const raycaster = new THREE.Raycaster();
     const pointerNDC = new THREE.Vector2(-10, -10);
@@ -316,12 +318,25 @@ export default function GlobeCanvas({ projects, dimmed, onSelectProject }) {
       frameCount++;
 
       if (!isDragging) {
-        const targetDriftX = -0.003;
-        const targetDriftY = 0.0014;
-        velX = velX * 0.94 + targetDriftX * 0.06;
-        velY = velY * 0.94 + targetDriftY * 0.06;
+        // Silky continuous drift emerging out from beneath the navbar; gently slows on hover for easy clicking
+        const hoverDamp = hoveredMesh ? 0.35 : 1.0;
+        const targetDriftX = -0.0052 * hoverDamp;
+        const targetDriftY = -0.0036 * hoverDamp;
+        velX = velX * 0.955 + targetDriftX * 0.045;
+        velY = velY * 0.955 + targetDriftY * 0.045;
         offsetX += velX;
         offsetY += velY;
+      }
+
+      // Subtle organic camera parallax responding to mouse position
+      const isMob = (container.clientWidth || window.innerWidth) < 768;
+      if (!isMob) {
+        const targetPX = pointerNDC.x > -2 ? pointerNDC.x * 0.48 : 0;
+        const targetPY = pointerNDC.x > -2 ? pointerNDC.y * 0.28 : 0;
+        camParallaxX += (targetPX - camParallaxX) * 0.04;
+        camParallaxY += (targetPY - camParallaxY) * 0.04;
+        camera.position.set(camParallaxX, 6.65 + camParallaxY, 7.6);
+        camera.lookAt(camParallaxX * 0.25, -2.5, -0.35);
       }
 
       updateGridLines(offsetX, offsetY);
