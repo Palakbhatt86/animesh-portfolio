@@ -8,9 +8,9 @@ const { Client } = pg;
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT_DIR = path.resolve(__dirname, '..');
 
-const PROJECT_REF = process.env.SUPABASE_PROJECT_REF || 'nkknhfnptkafnlpneajw';
+const PROJECT_REF = process.env.SUPABASE_PROJECT_REF || '';
 const DB_PASSWORD = process.env.SUPABASE_DB_PASSWORD || '';
-const BUCKET_NAME = process.env.SUPABASE_STORAGE_BUCKET || 'animesh media';
+const BUCKET_NAME = process.env.SUPABASE_STORAGE_BUCKET || 'media';
 
 const POOLER_REGIONS = [
   'ap-south-1',
@@ -214,7 +214,7 @@ async function run() {
       END $$;
     `);
 
-    // 3. Ensure Storage bucket 'animesh media' exists & is public with read/write policies
+    // 3. Ensure Storage bucket exists & is public with read/write policies
     await client.query(
       `
       INSERT INTO storage.buckets (id, name, public)
@@ -228,14 +228,14 @@ async function run() {
       `
       DO $$
       BEGIN
-        IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'storage' AND tablename = 'objects' AND policyname = 'Public read animesh media') THEN
-          CREATE POLICY "Public read animesh media" ON storage.objects FOR SELECT TO anon, authenticated USING (bucket_id = '${BUCKET_NAME.replace(/'/g, "''")}');
+        IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'storage' AND tablename = 'objects' AND policyname = 'Public read portfolio media') THEN
+          CREATE POLICY "Public read portfolio media" ON storage.objects FOR SELECT TO anon, authenticated USING (bucket_id = '${BUCKET_NAME.replace(/'/g, "''")}');
         END IF;
-        IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'storage' AND tablename = 'objects' AND policyname = 'Upload animesh media') THEN
-          CREATE POLICY "Upload animesh media" ON storage.objects FOR INSERT TO anon, authenticated WITH CHECK (bucket_id = '${BUCKET_NAME.replace(/'/g, "''")}');
+        IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'storage' AND tablename = 'objects' AND policyname = 'Upload portfolio media') THEN
+          CREATE POLICY "Upload portfolio media" ON storage.objects FOR INSERT TO anon, authenticated WITH CHECK (bucket_id = '${BUCKET_NAME.replace(/'/g, "''")}');
         END IF;
-        IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'storage' AND tablename = 'objects' AND policyname = 'Update animesh media') THEN
-          CREATE POLICY "Update animesh media" ON storage.objects FOR UPDATE TO anon, authenticated USING (bucket_id = '${BUCKET_NAME.replace(/'/g, "''")}') WITH CHECK (bucket_id = '${BUCKET_NAME.replace(/'/g, "''")}');
+        IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'storage' AND tablename = 'objects' AND policyname = 'Update portfolio media') THEN
+          CREATE POLICY "Update portfolio media" ON storage.objects FOR UPDATE TO anon, authenticated USING (bucket_id = '${BUCKET_NAME.replace(/'/g, "''")}') WITH CHECK (bucket_id = '${BUCKET_NAME.replace(/'/g, "''")}');
         END IF;
       END $$;
       `

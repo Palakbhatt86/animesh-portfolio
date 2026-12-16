@@ -13,11 +13,11 @@ const DATA_PATH = path.join(ROOT_DIR, 'data', 'portfolio.json');
 const ADMIN_PATH = path.join(ROOT_DIR, 'data', 'admin.json');
 const UPLOADS_DIR = path.join(ROOT_DIR, 'public', 'uploads');
 
-const DEFAULT_USERNAME = process.env.ADMIN_USERNAME || 'Animesh@gmail.com';
-const DEFAULT_PASSWORD = process.env.ADMIN_PASSWORD || 'Sahani@1234';
-const SUPABASE_URL = process.env.SUPABASE_URL || 'https://nkknhfnptkafnlpneajw.supabase.co';
+const DEFAULT_USERNAME = process.env.ADMIN_USERNAME || '';
+const DEFAULT_PASSWORD = process.env.ADMIN_PASSWORD || '';
+const SUPABASE_URL = process.env.SUPABASE_URL || '';
 const SUPABASE_PUBLISHABLE_KEY = process.env.SUPABASE_PUBLISHABLE_KEY || '';
-const STORAGE_BUCKET = process.env.SUPABASE_STORAGE_BUCKET || 'animesh media';
+const STORAGE_BUCKET = process.env.SUPABASE_STORAGE_BUCKET || 'media';
 
 const supabase =
   SUPABASE_URL && SUPABASE_PUBLISHABLE_KEY
@@ -544,7 +544,7 @@ export async function handleApiRequest(req, res) {
       }
     }
 
-    // IMAGE & VIDEO UPLOAD -> Supabase Storage bucket ('animesh media')
+    // IMAGE & VIDEO UPLOAD -> Supabase Storage bucket
     if (pathname === '/api/upload' && method === 'POST') {
       const body = await readBody(req);
       const { filename, dataUrl } = body;
