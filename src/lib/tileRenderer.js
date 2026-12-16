@@ -211,33 +211,73 @@ export function createClusterCanvas(project, onTextureUpdate) {
   // Load custom images, videos, and embed thumbnails asynchronously
   const loadedMedia = {};
   const videoElements = [];
+  let hiddenVideoHost = null;
+
+  const ensureVideoHost = () => {
+    if (hiddenVideoHost || typeof document === 'undefined' || !document.body) return hiddenVideoHost;
+    hiddenVideoHost = document.createElement('div');
+    hiddenVideoHost.setAttribute('aria-hidden', 'true');
+    hiddenVideoHost.style.cssText =
+      'position:fixed;left:-9999px;top:-9999px;width:2px;height:2px;opacity:0.001;pointer-events:none;overflow:hidden;';
+    document.body.appendChild(hiddenVideoHost);
+    return hiddenVideoHost;
+  };
 
   tiles.slice(0, 6).forEach((tile, i) => {
     if (!tile || !tile.image) return;
     const parsed = parseMediaUrl(tile.image, tile.mediaType, tile.thumbnailUrl);
     if (parsed.type === 'video') {
+      // Immediately show thumbnail while video buffers
+      if (parsed.thumbnailUrl) {
+        const thumbImg = new Image();
+        thumbImg.crossOrigin = 'anonymous';
+        thumbImg.onload = () => {
+          if (!loadedMedia[i]) {
+            loadedMedia[i] = thumbImg;
+            renderAll(loadedMedia);
+            if (onTextureUpdate) onTextureUpdate();
+          }
+        };
+        thumbImg.src = parsed.thumbnailUrl;
+      }
+
       const vid = document.createElement('video');
       vid.crossOrigin = 'anonymous';
       vid.muted = true;
+      vid.defaultMuted = true;
+      vid.setAttribute('muted', '');
       vid.loop = true;
       vid.playsInline = true;
+      vid.setAttribute('playsinline', '');
+      vid.setAttribute('webkit-playsinline', '');
       vid.autoplay = true;
       vid.preload = 'auto';
       vid.src = parsed.url;
+
+      const host = ensureVideoHost();
+      if (host) host.appendChild(vid);
       videoElements.push(vid);
+
       const drawFrame = () => {
-        loadedMedia[i] = vid;
-        renderAll(loadedMedia);
-        if (onTextureUpdate) onTextureUpdate();
+        if (vid.videoWidth > 0 && vid.videoHeight > 0) {
+          loadedMedia[i] = vid;
+          renderAll(loadedMedia);
+          if (onTextureUpdate) onTextureUpdate();
+        }
+      };
+      const tryPlay = () => {
+        vid.muted = true;
+        vid.play().catch(() => {});
       };
       vid.addEventListener('loadeddata', () => {
         drawFrame();
-        vid.play().catch(() => {});
+        tryPlay();
       });
-      vid.addEventListener('canplay', () => {
-        vid.play().catch(() => {});
-      });
+      vid.addEventListener('canplay', tryPlay);
+      vid.addEventListener('playing', drawFrame);
       vid.addEventListener('seeked', drawFrame);
+      vid.load();
+      tryPlay();
     } else if (parsed.thumbnailUrl || parsed.type === 'image') {
       const img = new Image();
       img.crossOrigin = 'anonymous';
@@ -254,8 +294,11 @@ export function createClusterCanvas(project, onTextureUpdate) {
     if (videoElements.length === 0) return false;
     let anyReady = false;
     for (const v of videoElements) {
-      if (v.readyState >= 2) {
-        if (v.paused) v.play().catch(() => {});
+      if (v.readyState >= 2 && v.videoWidth > 0) {
+        if (v.paused) {
+          v.muted = true;
+          v.play().catch(() => {});
+        }
         anyReady = true;
       }
     }
@@ -273,8 +316,13 @@ export function createClusterCanvas(project, onTextureUpdate) {
         v.pause();
         v.removeAttribute('src');
         v.load();
+        if (v.parentNode) v.parentNode.removeChild(v);
       } catch {}
     });
+    if (hiddenVideoHost && hiddenVideoHost.parentNode) {
+      hiddenVideoHost.parentNode.removeChild(hiddenVideoHost);
+      hiddenVideoHost = null;
+    }
   };
 
   return { canvas, hasVideos: videoElements.length > 0, redrawVideos, dispose };

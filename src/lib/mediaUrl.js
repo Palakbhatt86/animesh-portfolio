@@ -4,19 +4,21 @@ export function parseMediaUrl(rawUrl, explicitMediaType, fallbackThumb = '') {
   const url = String(rawUrl || '').trim();
   if (!url) return { type: 'none', url: '' };
 
-  // 1. Google Drive file share link (works for both Images and Videos!)
+  // 1. Google Drive file share link (works for both Images and direct-streaming Videos!)
   const driveMatch =
     url.match(/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/) ||
     url.match(/drive\.google\.com\/open\?id=([a-zA-Z0-9_-]+)/) ||
-    url.match(/drive\.google\.com\/uc\?.*id=([a-zA-Z0-9_-]+)/);
+    url.match(/drive\.google\.com\/uc\?.*id=([a-zA-Z0-9_-]+)/) ||
+    url.match(/drive\.usercontent\.google\.com\/download\?.*id=([a-zA-Z0-9_-]+)/);
   if (driveMatch) {
     const id = driveMatch[1];
     const thumb = `https://lh3.googleusercontent.com/d/${id}`;
     if (explicitMediaType === 'video') {
       return {
-        type: 'embed',
+        type: 'video',
         provider: 'gdrive',
-        url,
+        url: `https://drive.usercontent.google.com/download?id=${id}&export=download&confirm=t`,
+        fallbackEmbedUrl: `https://drive.google.com/file/d/${id}/preview`,
         embedUrl: `https://drive.google.com/file/d/${id}/preview`,
         modalEmbedUrl: `https://drive.google.com/file/d/${id}/preview`,
         thumbnailUrl: fallbackThumb || thumb
@@ -31,9 +33,20 @@ export function parseMediaUrl(rawUrl, explicitMediaType, fallbackThumb = '') {
     };
   }
 
+  // 1b. Dropbox share link -> direct raw stream
+  let normalizedUrl = url;
+  if (/dropbox\.com\//i.test(url)) {
+    try {
+      const u = new URL(url);
+      u.searchParams.delete('dl');
+      u.searchParams.set('raw', '1');
+      normalizedUrl = u.toString();
+    } catch {}
+  }
+
   // 2. Direct video file (or explicitly marked video)
-  if (explicitMediaType === 'video' || /\.(mp4|webm|mov|m4v|ogg)(\?.*)?$/i.test(url)) {
-    return { type: 'video', url, thumbnailUrl: fallbackThumb };
+  if (explicitMediaType === 'video' || /\.(mp4|webm|mov|m4v|ogg)(\?.*)?$/i.test(normalizedUrl)) {
+    return { type: 'video', url: normalizedUrl, thumbnailUrl: fallbackThumb };
   }
 
   // 3. YouTube / YouTube Shorts
@@ -47,8 +60,8 @@ export function parseMediaUrl(rawUrl, explicitMediaType, fallbackThumb = '') {
       type: 'embed',
       provider: 'youtube',
       url,
-      embedUrl: `https://www.youtube.com/embed/${id}?autoplay=1&mute=1&loop=1&playlist=${id}&controls=0&modestbranding=1`,
-      modalEmbedUrl: `https://www.youtube.com/embed/${id}?autoplay=1&rel=0`,
+      embedUrl: `https://www.youtube.com/embed/${id}?autoplay=1&mute=1&loop=1&playlist=${id}&controls=0&modestbranding=1&playsinline=1`,
+      modalEmbedUrl: `https://www.youtube.com/embed/${id}?autoplay=1&rel=0&playsinline=1`,
       thumbnailUrl: fallbackThumb || `https://img.youtube.com/vi/${id}/hqdefault.jpg`,
       suggestedLayout: isShort ? 'tall' : 'wide'
     };
@@ -62,8 +75,8 @@ export function parseMediaUrl(rawUrl, explicitMediaType, fallbackThumb = '') {
       type: 'embed',
       provider: 'vimeo',
       url,
-      embedUrl: `https://player.vimeo.com/video/${id}?background=1&autoplay=1&loop=1&muted=1`,
-      modalEmbedUrl: `https://player.vimeo.com/video/${id}?autoplay=1`,
+      embedUrl: `https://player.vimeo.com/video/${id}?background=1&autoplay=1&loop=1&muted=1&playsinline=1`,
+      modalEmbedUrl: `https://player.vimeo.com/video/${id}?autoplay=1&playsinline=1`,
       thumbnailUrl: fallbackThumb,
       suggestedLayout: 'wide'
     };

@@ -179,11 +179,11 @@ export default function GlobeCanvas({ projects, dimmed, onSelectProject }) {
     });
     const textures = clusterEntries.map((e) => e.texture);
 
-    // Balanced taller 7 x 7 infinite toroidal grid with clean breathing space between clusters
+    // Balanced taller 7 x 7 infinite toroidal grid with generous breathing space between clusters
     const COLS = 7;
     const ROWS = 7;
-    const CELL_W = 5.45;
-    const CELL_H = 3.85;
+    const CELL_W = 6.25;
+    const CELL_H = 4.55;
     const SPAN_W = COLS * CELL_W;
     const SPAN_H = ROWS * CELL_H;
     const CLUSTER_W = 4.35;

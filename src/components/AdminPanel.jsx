@@ -1119,6 +1119,8 @@ export default function AdminPanel({ data, onRefresh, onExit }) {
                                 return (
                                   <video
                                     src={parsed.url}
+                                    poster={parsed.thumbnailUrl || undefined}
+                                    crossOrigin="anonymous"
                                     muted
                                     loop
                                     autoPlay

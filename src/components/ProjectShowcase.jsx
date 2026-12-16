@@ -7,6 +7,81 @@ function isVideoTile(tile) {
   return parseMediaUrl(tile.image, tile.mediaType, tile.thumbnailUrl).type === 'video';
 }
 
+function AutoPlayVideo({ parsed, title, isModal, onDetectedRatio }) {
+  const videoRef = useRef(null);
+  const [useCors, setUseCors] = useState(true);
+  const [useEmbedFallback, setUseEmbedFallback] = useState(false);
+
+  useEffect(() => {
+    setUseCors(true);
+    setUseEmbedFallback(false);
+  }, [parsed.url]);
+
+  const ensurePlaying = () => {
+    const v = videoRef.current;
+    if (!v) return;
+    if (!isModal) v.muted = true;
+    const p = v.play();
+    if (p && typeof p.catch === 'function') {
+      p.catch(() => {
+        // Fallback to muted autoplay if browser blocks unmuted playback in modal
+        v.muted = true;
+        v.play().catch(() => {});
+      });
+    }
+  };
+
+  useEffect(() => {
+    ensurePlaying();
+  }, [parsed.url, useCors, isModal]);
+
+  if (useEmbedFallback && parsed.fallbackEmbedUrl) {
+    return (
+      <iframe
+        src={parsed.fallbackEmbedUrl}
+        title={title || 'Embedded video'}
+        allow="autoplay; fullscreen; picture-in-picture; encrypted-media"
+        allowFullScreen
+        className={`relative z-10 h-full w-full border-0 ${isModal ? '' : 'pointer-events-none'}`}
+      />
+    );
+  }
+
+  return (
+    <video
+      ref={videoRef}
+      key={`${parsed.url}-${useCors ? 'cors' : 'nocors'}`}
+      src={parsed.url}
+      poster={parsed.thumbnailUrl || undefined}
+      crossOrigin={useCors ? 'anonymous' : undefined}
+      autoPlay
+      loop
+      muted={!isModal}
+      controls={isModal}
+      playsInline
+      preload="auto"
+      onLoadedMetadata={(e) => {
+        const v = e.currentTarget;
+        if (onDetectedRatio && v.videoWidth && v.videoHeight) {
+          onDetectedRatio(v.videoWidth / v.videoHeight);
+        }
+        ensurePlaying();
+      }}
+      onCanPlay={ensurePlaying}
+      onError={() => {
+        if (useCors) {
+          setUseCors(false);
+        } else if (parsed.fallbackEmbedUrl) {
+          setUseEmbedFallback(true);
+        }
+      }}
+      className={`relative z-10 h-full w-full transition-transform duration-500 ${
+        isModal ? 'object-contain bg-black/50' : 'object-cover group-hover:scale-[1.03]'
+      }`}
+    />
+  );
+}
+
 function BentoTileCard({ tile, onClick, onHover, onLeave, onDetectedRatio, isModal = false }) {
   const bg = tile.bg || '#221f1f';
   const accent = tile.accent || '#ff3831';
@@ -64,22 +139,11 @@ function BentoTileCard({ tile, onClick, onHover, onLeave, onDetectedRatio, isMod
             )}
           </div>
         ) : isVid ? (
-          <video
-            src={parsed.url}
-            autoPlay
-            loop
-            muted={!isModal}
-            controls={isModal}
-            playsInline
-            onLoadedMetadata={(e) => {
-              const v = e.currentTarget;
-              if (onDetectedRatio && v.videoWidth && v.videoHeight) {
-                onDetectedRatio(v.videoWidth / v.videoHeight);
-              }
-            }}
-            className={`relative z-10 h-full w-full transition-transform duration-500 ${
-              isModal ? 'object-contain bg-black/50' : 'object-cover group-hover:scale-[1.03]'
-            }`}
+          <AutoPlayVideo
+            parsed={parsed}
+            title={tile.title}
+            isModal={isModal}
+            onDetectedRatio={onDetectedRatio}
           />
         ) : (
           <img
