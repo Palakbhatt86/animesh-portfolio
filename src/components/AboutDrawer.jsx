@@ -19,7 +19,7 @@ export default function AboutDrawer({
   }, {});
 
   return (
-    <div className="fixed inset-0 top-[76px] z-30 flex p-3 md:top-[92px] md:p-5">
+    <div className="fixed inset-0 top-[76px] z-30 flex p-3 md:top-[118px] md:p-5">
       {/* Floating Curvy iPhone Liquid Glass Panel */}
       <aside
         key={section}

@@ -30,13 +30,50 @@ export default function Header({
     return () => clearInterval(id);
   }, []);
 
-  const navItems = [
-    { id: 'home', label: 'Globe', onClick: onNavigateHome },
-    { id: 'project', label: 'Projects', onClick: onOpenShowcase },
+  const leftNavItems = [
     { id: 'about', label: 'About Me', onClick: () => onToggleSection('about') },
+    { id: 'project', label: 'Projects', onClick: onOpenShowcase }
+  ];
+
+  const rightNavItems = [
     { id: 'skills', label: 'Skills', onClick: () => onToggleSection('skills') },
     { id: 'experience', label: 'Experience', onClick: () => onToggleSection('experience') }
   ];
+
+  const navItems = [
+    { id: 'home', label: 'Globe', onClick: onNavigateHome },
+    { id: 'about', label: 'About Me', onClick: () => onToggleSection('about') },
+    { id: 'project', label: 'Projects', onClick: onOpenShowcase },
+    { id: 'skills', label: 'Skills', onClick: () => onToggleSection('skills') },
+    { id: 'experience', label: 'Experience', onClick: () => onToggleSection('experience') }
+  ];
+
+  const renderNavPill = (items, ariaLabel) => (
+    <nav
+      aria-label={ariaLabel}
+      className="flex items-center gap-1 rounded-full border border-white/12 bg-black/25 p-1"
+    >
+      {items.map((item) => {
+        const isActive = view === item.id;
+        const isDrawerTab = item.id === 'about' || item.id === 'skills' || item.id === 'experience';
+        return (
+          <button
+            key={item.id}
+            onClick={item.onClick}
+            className={`rounded-full px-4 py-2 font-mono-ui text-[11px] font-medium uppercase tracking-[0.1em] transition-all cursor-pointer whitespace-nowrap ${
+              isActive
+                ? isDrawerTab
+                  ? 'bg-[#ff3831] text-[#fffddb]'
+                  : 'bg-[#fffddb] text-[#181616]'
+                : 'text-[#fffddb]/75 hover:text-[#fffddb]'
+            }`}
+          >
+            {item.label}
+          </button>
+        );
+      })}
+    </nav>
+  );
 
   const handleMobileNav = (fn) => {
     setMobileMenuOpen(false);
@@ -45,67 +82,45 @@ export default function Header({
 
   return (
     <header className="pointer-events-none fixed left-0 top-0 z-40 w-full px-3.5 pt-3 md:px-6 md:pt-3.5">
-      {/* Desktop Floating iPhone Liquid Glass Single-Band Studio Header */}
-      <div className="glass-pill pointer-events-auto mx-auto hidden h-[68px] w-full items-center justify-between rounded-full px-4 md:flex lg:px-6">
-        {/* Left: Brand Wordmark + Role */}
+      {/* Desktop Floating iPhone Liquid Glass Editorial Header */}
+      <div className="glass-pill pointer-events-auto mx-auto hidden min-h-[96px] w-full grid-cols-[1fr_auto_1fr] items-center gap-4 rounded-[34px] px-5 py-2.5 md:grid lg:px-7">
+        {/* Left: About Me + Projects */}
+        <div className="flex items-center justify-start">
+          {renderNavPill(leftNavItems, 'Primary Left')}
+        </div>
+
+        {/* Center: Brand Wordmark + Role + Live IST Timecode + Tagline */}
         <button
           onClick={onNavigateHome}
-          className="group flex items-center pl-2 text-left cursor-pointer"
+          title="Return to 3D Globe"
+          className="group flex flex-col items-center justify-center text-center cursor-pointer"
         >
-          <div className="flex flex-col">
-            <span className="flex items-baseline gap-1.5 text-[24px] leading-none text-[#fffddb] lg:text-[26px]">
-              <span className="font-bold tracking-[-0.03em]">{profile.firstName}</span>
-              <span className="font-display italic font-normal text-[28px] lg:text-[30px]">
-                {profile.lastName}
-              </span>
+          <span className="flex items-baseline gap-1.5 text-[28px] leading-none text-[#fffddb] lg:text-[32px]">
+            <span className="font-bold tracking-[-0.03em]">{profile.firstName}</span>
+            <span className="font-display italic font-normal text-[32px] lg:text-[36px]">
+              {profile.lastName}
             </span>
-            <span className="mt-1 font-mono-ui text-[10px] uppercase tracking-[0.16em] text-[#fffddb]/50">
-              {profile.role || 'Motion & Graphic Designer'}
+          </span>
+          <span className="mt-1 font-mono-ui text-[10px] uppercase tracking-[0.18em] text-[#fffddb]/65">
+            {profile.role || 'Motion & Graphic Designer'}
+          </span>
+          <div className="mt-1 flex items-center gap-2.5 font-mono-ui text-[9.5px] uppercase tracking-[0.13em] text-[#fffddb]/55">
+            <span className="flex items-center gap-1.5 text-[#fffddb]/80">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#ff3831] animate-pulse" />
+              <span>IN • {timecode} IST</span>
             </span>
+            <span className="text-[#fffddb]/25">|</span>
+            <span>{profile.taglineLeft || 'Motion + Graphic + AI'}</span>
           </div>
         </button>
 
-        {/* Center: Navigation Pill */}
-        <nav
-          aria-label="Primary"
-          className="flex items-center gap-1 rounded-full border border-white/12 bg-black/25 p-1"
-        >
-          {navItems.map((item) => {
-            const isActive = view === item.id;
-            const isDrawerTab = item.id === 'about' || item.id === 'skills' || item.id === 'experience';
-            return (
-              <button
-                key={item.id}
-                onClick={item.onClick}
-                className={`rounded-full px-4 py-1.5 font-mono-ui text-[11px] font-medium uppercase tracking-[0.1em] transition-all cursor-pointer ${
-                  isActive
-                    ? isDrawerTab
-                      ? 'bg-[#ff3831] text-[#fffddb]'
-                      : 'bg-[#fffddb] text-[#181616]'
-                    : 'text-[#fffddb]/75 hover:text-[#fffddb]'
-                }`}
-              >
-                {item.label}
-              </button>
-            );
-          })}
-        </nav>
-
-        {/* Right: Live Studio Timecode + Coral-Red CTA */}
-        <div className="flex items-center gap-4">
-          <div className="hidden flex-col items-end xl:flex">
-            <div className="flex items-center gap-1.5 font-mono-ui text-[10px] uppercase tracking-[0.12em] text-[#fffddb]/80">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#ff3831] animate-pulse" />
-              <span>IN • {timecode} IST</span>
-            </div>
-            <span className="mt-0.5 font-mono-ui text-[9px] uppercase tracking-[0.14em] text-[#fffddb]/45">
-              {profile.taglineLeft || 'Motion + Graphic + AI'}
-            </span>
-          </div>
+        {/* Right: Skills + Experience + Coral-Red CTA */}
+        <div className="flex items-center justify-end gap-3">
+          {renderNavPill(rightNavItems, 'Primary Right')}
 
           <button
             onClick={onToggleContact}
-            className="glass-cta flex items-center gap-2 rounded-full px-5 py-2.5 font-display text-[19px] leading-none text-[#fffddb] transition-all hover:brightness-110 active:scale-[0.98] cursor-pointer"
+            className="glass-cta flex shrink-0 items-center gap-2 rounded-full px-5 py-2.5 font-display text-[19px] leading-none text-[#fffddb] transition-all hover:brightness-110 active:scale-[0.98] cursor-pointer"
           >
             {isContact ? (
               <>
