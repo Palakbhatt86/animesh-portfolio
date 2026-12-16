@@ -1,15 +1,42 @@
-// Classifies and normalizes media URLs (Direct Image, Direct Video, Instagram, YouTube, Vimeo, Google Drive)
+// Classifies and normalizes media URLs (Direct Image, Direct Video, Google Drive, YouTube, Vimeo, Instagram)
 
 export function parseMediaUrl(rawUrl, explicitMediaType, fallbackThumb = '') {
   const url = String(rawUrl || '').trim();
   if (!url) return { type: 'none', url: '' };
 
-  // 1. Direct video file
+  // 1. Google Drive file share link (works for both Images and Videos!)
+  const driveMatch =
+    url.match(/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/) ||
+    url.match(/drive\.google\.com\/open\?id=([a-zA-Z0-9_-]+)/) ||
+    url.match(/drive\.google\.com\/uc\?.*id=([a-zA-Z0-9_-]+)/);
+  if (driveMatch) {
+    const id = driveMatch[1];
+    const thumb = `https://lh3.googleusercontent.com/d/${id}`;
+    if (explicitMediaType === 'video') {
+      return {
+        type: 'embed',
+        provider: 'gdrive',
+        url,
+        embedUrl: `https://drive.google.com/file/d/${id}/preview`,
+        modalEmbedUrl: `https://drive.google.com/file/d/${id}/preview`,
+        thumbnailUrl: fallbackThumb || thumb
+      };
+    }
+    return {
+      type: 'image',
+      provider: 'gdrive',
+      url: thumb,
+      embedUrl: `https://drive.google.com/file/d/${id}/preview`,
+      thumbnailUrl: thumb
+    };
+  }
+
+  // 2. Direct video file (or explicitly marked video)
   if (explicitMediaType === 'video' || /\.(mp4|webm|mov|m4v|ogg)(\?.*)?$/i.test(url)) {
     return { type: 'video', url, thumbnailUrl: fallbackThumb };
   }
 
-  // 2. YouTube / YouTube Shorts
+  // 3. YouTube / YouTube Shorts
   const ytMatch = url.match(
     /(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/
   );
@@ -27,7 +54,7 @@ export function parseMediaUrl(rawUrl, explicitMediaType, fallbackThumb = '') {
     };
   }
 
-  // 3. Vimeo
+  // 4. Vimeo
   const vimeoMatch = url.match(/vimeo\.com\/(?:video\/)?(\d+)/);
   if (vimeoMatch) {
     const id = vimeoMatch[1];
@@ -42,7 +69,7 @@ export function parseMediaUrl(rawUrl, explicitMediaType, fallbackThumb = '') {
     };
   }
 
-  // 4. Instagram Post / Reel / TV / Share
+  // 5. Instagram Post / Reel / TV / Share
   const igPostMatch = url.match(/instagram\.com\/(p|reel|reels|tv)\/([a-zA-Z0-9_-]+)/i);
   if (igPostMatch) {
     const kind = igPostMatch[1].toLowerCase() === 'reels' ? 'reel' : igPostMatch[1].toLowerCase();
@@ -68,19 +95,6 @@ export function parseMediaUrl(rawUrl, explicitMediaType, fallbackThumb = '') {
       modalEmbedUrl: url,
       thumbnailUrl: fallbackThumb,
       suggestedLayout: 'tall'
-    };
-  }
-
-  // 5. Google Drive file share link -> direct preview/image
-  const driveMatch = url.match(/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/);
-  if (driveMatch) {
-    const id = driveMatch[1];
-    return {
-      type: 'image',
-      provider: 'gdrive',
-      url: `https://lh3.googleusercontent.com/d/${id}`,
-      embedUrl: `https://drive.google.com/file/d/${id}/preview`,
-      thumbnailUrl: `https://lh3.googleusercontent.com/d/${id}`
     };
   }
 

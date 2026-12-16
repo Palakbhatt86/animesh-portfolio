@@ -21,7 +21,6 @@ import {
   Link2
 } from 'lucide-react';
 import { parseMediaUrl } from '../lib/mediaUrl';
-import { createClient } from '@supabase/supabase-js';
 
 const PATTERNS = ['kinetic', 'bold-type', 'waveform', 'grid-poster', 'rings', 'horizon'];
 
@@ -303,97 +302,61 @@ export default function AdminPanel({ data, onRefresh, onExit }) {
     });
   };
 
-  const handleUploadTileMedia = async (tileIndex, file) => {
-    if (!file) return;
-    setUploadingTileIdx(tileIndex);
-    try {
-      const detected = await detectFileLayout(file);
-      const isVid = file.type.startsWith('video/');
+  const handleResolveMediaUrl = async (idx, rawUrl, explicitType) => {
+    const trimmed = String(rawUrl || '').trim();
+    if (!/^https?:\/\//i.test(trimmed)) return;
+    const parsed = parseMediaUrl(trimmed, explicitType);
 
-      // 1. Try direct browser-to-Supabase Storage upload (bypasses Netlify 6 MB function payload limit for large videos!)
+    // Resolve Instagram share/post links to canonical embed + thumbnail
+    if (parsed.provider === 'instagram' || parsed.needsResolve) {
+      setUploadingTileIdx(idx);
       try {
-        const cfgRes = await adminFetch('/api/upload-config');
-        const cfg = await cfgRes.json();
-        if (cfgRes.ok && cfg.supabaseUrl && cfg.supabaseKey && cfg.bucket) {
-          const sb = createClient(cfg.supabaseUrl, cfg.supabaseKey);
-          const ext = (file.name.split('.').pop() || (isVid ? 'mp4' : 'png'))
-            .toLowerCase()
-            .replace(/[^a-z0-9]/g, '');
-          const safeBase = file.name
-            .replace(/\.[^.]+$/, '')
-            .replace(/[^a-zA-Z0-9_-]/g, '_')
-            .slice(0, 40);
-          const storagePath = `projects/${Date.now()}-${safeBase}.${ext || (isVid ? 'mp4' : 'png')}`;
-
-          const { error: upErr } = await sb.storage.from(cfg.bucket).upload(storagePath, file, {
-            contentType: file.type || (isVid ? 'video/mp4' : 'image/png'),
-            upsert: true
+        const res = await adminFetch('/api/resolve-media', {
+          method: 'POST',
+          body: JSON.stringify({ url: trimmed })
+        });
+        const json = await res.json();
+        if (res.ok && json.resolvedUrl) {
+          const resolvedParsed = parseMediaUrl(json.resolvedUrl, explicitType, json.thumbnailUrl);
+          setEditingProject((prev) => {
+            if (!prev) return prev;
+            const next = [...prev.tiles];
+            const cur = next[idx];
+            next[idx] = {
+              ...cur,
+              image: json.directVideoUrl || json.resolvedUrl,
+              mediaType: json.directVideoUrl ? 'video' : cur.mediaType || resolvedParsed.type,
+              thumbnailUrl: json.thumbnailUrl || resolvedParsed.thumbnailUrl || cur.thumbnailUrl || '',
+              layout:
+                cur.layout && cur.layout !== 'auto'
+                  ? cur.layout
+                  : resolvedParsed.suggestedLayout || 'auto'
+            };
+            return { ...prev, tiles: next };
           });
-
-          if (!upErr) {
-            const { data: pub } = sb.storage.from(cfg.bucket).getPublicUrl(storagePath);
-            setEditingProject((prev) => {
-              const nextTiles = [...prev.tiles];
-              const cur = nextTiles[tileIndex];
-              const keepExplicit = cur.layout && cur.layout !== 'auto';
-              nextTiles[tileIndex] = {
-                ...cur,
-                image: pub.publicUrl,
-                mediaType: isVid ? 'video' : 'image',
-                layout: keepExplicit ? cur.layout : detected.layout,
-                customRatio: keepExplicit ? cur.customRatio || '' : detected.customRatio
-              };
-              return { ...prev, tiles: nextTiles };
-            });
-            showToast(`${isVid ? 'Video' : 'Image'} uploaded (${detected.customRatio || detected.layout})`);
-            setUploadingTileIdx(null);
-            return;
-          }
-          console.warn('Direct Supabase upload error:', upErr.message);
+          showToast('Link resolved');
         }
-      } catch (directErr) {
-        console.warn('Direct upload fallback to /api/upload:', directErr.message);
+      } catch {
+        // Keep pasted link as-is
+      } finally {
+        setUploadingTileIdx(null);
       }
+      return;
+    }
 
-      // 2. Fallback to /api/upload for small files
-      const reader = new FileReader();
-      reader.onload = async () => {
-        try {
-          const res = await adminFetch('/api/upload', {
-            method: 'POST',
-            body: JSON.stringify({ filename: file.name, dataUrl: reader.result })
-          });
-          const json = await res.json();
-          if (res.ok && json.url) {
-            setEditingProject((prev) => {
-              const nextTiles = [...prev.tiles];
-              const cur = nextTiles[tileIndex];
-              const keepExplicit = cur.layout && cur.layout !== 'auto';
-              nextTiles[tileIndex] = {
-                ...cur,
-                image: json.url,
-                mediaType: json.mediaType || (isVid ? 'video' : 'image'),
-                layout: keepExplicit ? cur.layout : detected.layout,
-                customRatio: keepExplicit ? cur.customRatio || '' : detected.customRatio
-              };
-              return { ...prev, tiles: nextTiles };
-            });
-            showToast(
-              `${json.mediaType === 'video' ? 'Video' : 'Image'} uploaded (${detected.customRatio || detected.layout})`
-            );
-          } else {
-            showToast(json.error || 'Upload failed (file may exceed size limit)');
-          }
-        } catch {
-          showToast('Upload failed');
-        } finally {
-          setUploadingTileIdx(null);
-        }
-      };
-      reader.readAsDataURL(file);
-    } catch {
-      showToast('Upload failed');
-      setUploadingTileIdx(null);
+    // Apply suggested layout (e.g. YouTube Shorts -> vertical, YouTube -> wide) if layout is still auto
+    if (parsed.suggestedLayout || parsed.thumbnailUrl) {
+      setEditingProject((prev) => {
+        if (!prev) return prev;
+        const next = [...prev.tiles];
+        const cur = next[idx];
+        next[idx] = {
+          ...cur,
+          thumbnailUrl: parsed.thumbnailUrl || cur.thumbnailUrl || '',
+          layout: cur.layout && cur.layout !== 'auto' ? cur.layout : parsed.suggestedLayout || 'auto'
+        };
+        return { ...prev, tiles: next };
+      });
     }
   };
 
@@ -1081,7 +1044,7 @@ export default function AdminPanel({ data, onRefresh, onExit }) {
                       BRAND CREATIVES ({editingProject.tiles.length}) — AUTO-FITS IMAGE &amp; VIDEO RATIOS
                     </h3>
                     <p className="mt-0.5 text-[12px] text-[#181616]/55">
-                      Supports 1080×1350, 1080×1080, 1920×1080, 1080×1920, 45×35 banners, or any custom ratio.
+                      Paste direct Image/Video, Google Drive, YouTube, Vimeo, or Instagram links (uses zero Supabase storage).
                     </p>
                   </div>
                   <button
@@ -1127,57 +1090,107 @@ export default function AdminPanel({ data, onRefresh, onExit }) {
                         </div>
                       </div>
 
-                      <div className="flex items-center gap-2">
-                        <label className="flex cursor-pointer items-center gap-1.5 rounded-full border border-[#181616]/15 bg-[#181616]/[0.03] px-3 py-1.5 font-mono-ui text-[10px] font-medium uppercase tracking-wider text-[#181616] hover:border-[#ff3831] hover:text-[#ff3831]">
-                          <Upload className="h-3 w-3 text-[#ff3831]" />
-                          {uploadingTileIdx === idx ? 'Uploading...' : 'Upload Image / Video'}
+                      {/* Media Link Input + Media Type (Auto / Image / Video) */}
+                      <div className="space-y-2">
+                        <div className="flex items-center gap-2">
                           <input
-                            type="file"
-                            accept="image/*,video/*"
-                            className="hidden"
-                            disabled={uploadingTileIdx === idx}
-                            onChange={(e) => handleUploadTileMedia(idx, e.target.files?.[0])}
+                            type="url"
+                            value={tile.image || ''}
+                            onChange={(e) => {
+                              const val = e.target.value;
+                              const next = [...editingProject.tiles];
+                              const cur = next[idx];
+                              const parsed = parseMediaUrl(val, cur.mediaType);
+                              next[idx] = {
+                                ...cur,
+                                image: val,
+                                thumbnailUrl: parsed.thumbnailUrl || ''
+                              };
+                              setEditingProject({ ...editingProject, tiles: next });
+                            }}
+                            onBlur={(e) => handleResolveMediaUrl(idx, e.target.value, tile.mediaType)}
+                            placeholder="Paste image, video, Drive, YouTube, Vimeo, or IG link..."
+                            className="admin-input min-w-0 flex-1 rounded-[10px] px-2.5 py-2 text-[12px] focus:outline-none"
                           />
-                        </label>
-                        {tile.image &&
-                          (() => {
-                            const parsed = parseMediaUrl(tile.image, tile.mediaType, tile.thumbnailUrl);
-                            if (parsed.type === 'video') {
+                          {tile.image &&
+                            (() => {
+                              const parsed = parseMediaUrl(tile.image, tile.mediaType, tile.thumbnailUrl);
+                              if (parsed.type === 'video') {
+                                return (
+                                  <video
+                                    src={parsed.url}
+                                    muted
+                                    loop
+                                    autoPlay
+                                    playsInline
+                                    className="h-9 w-12 shrink-0 rounded-[8px] border border-[#181616]/15 object-cover"
+                                  />
+                                );
+                              }
+                              if (parsed.type === 'embed') {
+                                return parsed.thumbnailUrl ? (
+                                  <img
+                                    src={parsed.thumbnailUrl}
+                                    alt=""
+                                    onError={(e) => {
+                                      e.currentTarget.style.display = 'none';
+                                    }}
+                                    className="h-9 w-12 shrink-0 rounded-[8px] border border-[#181616]/15 object-cover"
+                                  />
+                                ) : (
+                                  <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#ff3831]/10 px-2.5 py-1 font-mono-ui text-[9px] font-medium uppercase text-[#ff3831]">
+                                    <Link2 className="h-3 w-3" /> {parsed.provider || 'LINK'}
+                                  </span>
+                                );
+                              }
                               return (
-                                <video
-                                  src={parsed.url}
-                                  muted
-                                  loop
-                                  autoPlay
-                                  playsInline
-                                  className="h-8 w-12 rounded-[8px] border border-[#181616]/15 object-cover"
-                                />
-                              );
-                            }
-                            if (parsed.type === 'embed') {
-                              return parsed.thumbnailUrl ? (
                                 <img
-                                  src={parsed.thumbnailUrl}
+                                  src={parsed.url}
                                   alt=""
-                                  className="h-8 w-12 rounded-[8px] border border-[#181616]/15 object-cover"
+                                  onError={(e) => {
+                                    e.currentTarget.style.display = 'none';
+                                  }}
+                                  className="h-9 w-12 shrink-0 rounded-[8px] border border-[#181616]/15 object-cover"
                                 />
-                              ) : (
-                                <span className="inline-flex items-center gap-1 rounded-full bg-[#ff3831]/10 px-2.5 py-1 font-mono-ui text-[9px] font-medium uppercase text-[#ff3831]">
-                                  <Link2 className="h-3 w-3" /> {parsed.provider || 'EMBED'}
-                                </span>
                               );
-                            }
-                            return (
-                              <img
-                                src={parsed.url}
-                                alt=""
-                                onError={(e) => {
-                                  e.currentTarget.style.display = 'none';
-                                }}
-                                className="h-8 w-12 rounded-[8px] border border-[#181616]/15 object-cover"
-                              />
-                            );
-                          })()}
+                            })()}
+                        </div>
+
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-mono-ui text-[9px] uppercase tracking-wider text-[#181616]/45">
+                            {uploadingTileIdx === idx ? 'Resolving link...' : 'Link Type'}
+                          </span>
+                          <div className="flex items-center gap-1 rounded-full border border-[#181616]/10 bg-[#181616]/[0.03] p-0.5">
+                            {[
+                              { id: '', label: 'Auto' },
+                              { id: 'image', label: 'Image' },
+                              { id: 'video', label: 'Video' }
+                            ].map((opt) => {
+                              const active = (tile.mediaType || '') === opt.id;
+                              return (
+                                <button
+                                  key={opt.label}
+                                  type="button"
+                                  onClick={() => {
+                                    const next = [...editingProject.tiles];
+                                    next[idx] = {
+                                      ...next[idx],
+                                      mediaType: opt.id || undefined
+                                    };
+                                    setEditingProject({ ...editingProject, tiles: next });
+                                  }}
+                                  className={`rounded-full px-2.5 py-0.5 font-mono-ui text-[9px] font-medium uppercase tracking-wider transition-colors cursor-pointer ${
+                                    active
+                                      ? 'bg-[#ff3831] text-white'
+                                      : 'text-[#181616]/60 hover:text-[#181616]'
+                                  }`}
+                                >
+                                  {opt.label}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
                       </div>
 
                       <div className="grid grid-cols-2 gap-2">
