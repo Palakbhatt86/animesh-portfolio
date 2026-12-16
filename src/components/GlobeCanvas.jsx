@@ -4,8 +4,9 @@ import { createClusterCanvas } from '../lib/tileRenderer';
 
 const SPHERE_RADIUS = 16.5;
 
-// Inverted upside-down cylindrical-horizon globe projection:
-// Foreground clusters sit large at the top and curve smoothly away toward a bottom horizon.
+// Exact labs.griflan.com cylindrical-horizon globe projection:
+// Horizontal rows stay cleanly level while curving smoothly away toward the top horizon,
+// and left/right flanks wrap gently back in depth so vertical meridians arch cleanly.
 function projectToPlanetCrest(u, v) {
   const maxTz = Math.PI * 0.46;
   const tz = Math.max(-maxTz, Math.min(maxTz, v / SPHERE_RADIUS));
@@ -19,7 +20,7 @@ function projectToPlanetCrest(u, v) {
   const sideDepth = 19.0 * (Math.cos(sideAngle) - 1) * 0.55;
 
   const z = -SPHERE_RADIUS * sinTz + sideDepth;
-  const y = -SPHERE_RADIUS * (cosTz - 1);
+  const y = SPHERE_RADIUS * (cosTz - 1);
 
   return { x, y, z, upDot: cosTz * Math.cos(sideAngle) };
 }
@@ -34,16 +35,19 @@ function deformGeometry(geom, centerU, centerV, width, height) {
   const segY = 8;
   let idx = 0;
   for (let iy = 0; iy <= segY; iy++) {
-    // iy = 0 (top of image) maps to smaller v (top foreground), keeping all images right-side up
-    const fy = iy / segY - 0.5;
+    // fy = +0.5 is top edge of tile (further toward horizon -> larger v)
+    const fy = 0.5 - iy / segY;
     for (let ix = 0; ix <= segX; ix++) {
       const fx = ix / segX - 0.5;
       const u = centerU + fx * width;
       const v = centerV + fy * height;
       const p = projectToPlanetCrest(u, v);
-      // Slight inward lift toward camera above the wireframe grid
+      // Slight radial lift above the wireframe grid
+      const nx = p.x / SPHERE_RADIUS;
+      const ny = (p.y + SPHERE_RADIUS) / SPHERE_RADIUS;
+      const nz = p.z / SPHERE_RADIUS;
       const lift = 0.04;
-      pos.setXYZ(idx, p.x, p.y - lift, p.z + lift);
+      pos.setXYZ(idx, p.x + nx * lift, p.y + ny * lift, p.z + nz * lift);
       idx++;
     }
   }
@@ -75,13 +79,13 @@ export default function GlobeCanvas({ projects, dimmed, onSelectProject }) {
 
     const isMobile = width < 768;
     const camera = new THREE.PerspectiveCamera(isMobile ? 54 : 38, width / height, 0.1, 100);
-    // Inverted upside-down horizon angle (foreground at top, sweeping horizon at bottom)
+    // Low sweeping horizon angle — top horizon sits right beneath the floating glass navbar
     if (isMobile) {
-      camera.position.set(0, -5.4, 10.6);
-      camera.lookAt(0, 1.2, -2.8);
+      camera.position.set(0, 6.2, 9.2);
+      camera.lookAt(0, -2.15, -0.6);
     } else {
-      camera.position.set(0, -4.35, 9.8);
-      camera.lookAt(0, 1.05, -3.4);
+      camera.position.set(0, 5.2, 8.6);
+      camera.lookAt(0, -1.95, -0.9);
     }
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
@@ -199,8 +203,7 @@ export default function GlobeCanvas({ projects, dimmed, onSelectProject }) {
           const mat = new THREE.MeshBasicMaterial({
             map: textures[projIndex],
             transparent: true,
-            opacity: 0.98,
-            side: THREE.DoubleSide
+            opacity: 0.98
           });
           const mesh = new THREE.Mesh(geom, mat);
           mesh.frustumCulled = false;
@@ -254,9 +257,9 @@ export default function GlobeCanvas({ projects, dimmed, onSelectProject }) {
         totalDragDist += Math.hypot(dx, dy);
         const factor = 0.016;
         offsetX += dx * factor;
-        offsetY += dy * factor;
+        offsetY -= dy * factor;
         velX = dx * factor * 0.45;
-        velY = dy * factor * 0.45;
+        velY = -dy * factor * 0.45;
         lastPointer = { x: e.clientX, y: e.clientY };
       }
     };
@@ -295,11 +298,11 @@ export default function GlobeCanvas({ projects, dimmed, onSelectProject }) {
       camera.fov = mobile ? 54 : 38;
       camera.aspect = w / h;
       if (mobile) {
-        camera.position.set(0, -5.4, 10.6);
-        camera.lookAt(0, 1.2, -2.8);
+        camera.position.set(0, 6.2, 9.2);
+        camera.lookAt(0, -2.15, -0.6);
       } else {
-        camera.position.set(0, -4.35, 9.8);
-        camera.lookAt(0, 1.05, -3.4);
+        camera.position.set(0, 5.2, 8.6);
+        camera.lookAt(0, -1.95, -0.9);
       }
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
