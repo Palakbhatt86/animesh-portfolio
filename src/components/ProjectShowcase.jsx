@@ -32,7 +32,7 @@ function BentoTileCard({ tile, onClick, onHover, onLeave, onDetectedRatio, isMod
         role={onClick ? 'button' : undefined}
         tabIndex={onClick ? 0 : undefined}
         onKeyDown={onClick ? (e) => (e.key === 'Enter' || e.key === ' ') && onClick() : undefined}
-        className={`glass-tile group relative h-full w-full overflow-hidden rounded-[24px] bg-[#161414] ${
+        className={`glass-tile group relative h-full w-full overflow-hidden rounded-none bg-[#161414] ${
           onClick ? 'cursor-pointer' : ''
         }`}
       >
@@ -128,7 +128,7 @@ function BentoTileCard({ tile, onClick, onHover, onLeave, onDetectedRatio, isMod
       role={onClick ? 'button' : undefined}
       tabIndex={onClick ? 0 : undefined}
       onKeyDown={onClick ? (e) => (e.key === 'Enter' || e.key === ' ') && onClick() : undefined}
-      className={`glass-tile group relative flex h-full w-full flex-col justify-between overflow-hidden rounded-[24px] transition-transform duration-300 ${
+      className={`glass-tile group relative flex h-full w-full flex-col justify-between overflow-hidden rounded-none transition-transform duration-300 ${
         isModal ? 'p-8 md:p-12' : 'p-6 hover:scale-[1.012]'
       } ${onClick ? 'cursor-pointer' : ''}`}
       style={{ backgroundColor: bg, color: textCol }}

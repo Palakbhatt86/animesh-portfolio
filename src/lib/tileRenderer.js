@@ -132,8 +132,8 @@ export function createClusterCanvas(project, onTextureUpdate) {
   canvas.height = height;
   const ctx = canvas.getContext('2d');
 
-  const gap = 14;
-  const radius = 30;
+  const gap = 10;
+  const radius = 0;
   const rowH = (height - gap) / 2;
   const halfW = (width - gap) / 2;
   const quarterW = (halfW - gap) / 2;
