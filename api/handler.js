@@ -51,6 +51,9 @@ function getPool() {
     idleTimeoutMillis: 15000,
     connectionTimeoutMillis: 6000
   });
+  cachedPool.on('error', (err) => {
+    console.warn('Postgres pool idle connection reset:', err?.message || err);
+  });
   return cachedPool;
 }
 
