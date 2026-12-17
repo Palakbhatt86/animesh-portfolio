@@ -3,6 +3,7 @@ import { ChevronDown, CheckCircle2, Check } from 'lucide-react';
 
 const PROJECT_SCOPES = [
   'Motion Graphics & Promotional Reels',
+  'Video Editing & Post-Production',
   'Brand Identity & Social Media Creatives',
   'AI-Powered Visual Campaign',
   'Product Retouching & Catalogues',
