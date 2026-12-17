@@ -104,9 +104,10 @@ export default function Header({
           </div>
         </div>
 
-        {/* CENTER SECTION: Brand Wordmark */}
+        {/* CENTER SECTION: Brand Wordmark + Role */}
         <button
           onClick={onNavigateHome}
+          title="Return to Home"
           className="group flex flex-col items-center justify-center px-6 text-center transition-colors hover:bg-white/[0.02] cursor-pointer"
         >
           <span className="flex items-baseline gap-2.5 text-[44px] leading-none text-[#fffddb] lg:text-[52px]">
@@ -114,6 +115,9 @@ export default function Header({
             <span className="font-display italic font-normal text-[48px] lg:text-[56px]">
               {profile.lastName}
             </span>
+          </span>
+          <span className="mt-3 font-mono-ui text-[11.5px] uppercase tracking-[0.2em] text-[#fffddb]/55">
+            {profile.role || 'Motion & Graphic Designer'}
           </span>
         </button>
 
