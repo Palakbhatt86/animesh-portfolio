@@ -177,11 +177,12 @@ export default function GlobeCanvas({ projects, dimmed, onSelectProject }) {
     });
     const textures = clusterEntries.map((e) => e.texture);
 
-    // Exact grid-locked 7 x 7 infinite toroidal layout on true 1:1 square wireframe boxes:
+    // Exact grid-locked 7 x 8 infinite staggered (brick) layout on true 1:1 square wireframe boxes:
     // Each project grid covers EXACTLY 4 square tiles wide x 2 square tiles tall,
-    // with EXACTLY 2 square tiles of space horizontally and 2 square tiles below between each grid.
+    // with 2 square tiles of space horizontally & below, and every alternating row offset by
+    // half a cell (3 square tiles) so each grid sits centered between the two grids above/below it.
     const COLS = 7;
-    const ROWS = 7;
+    const ROWS = 8; // Even row count guarantees seamless alternating brick wrap forever
     const CLUSTER_W = 4 * GRID_STEP; // 4 square tiles wide
     const CLUSTER_H = 2 * GRID_STEP; // 2 square tiles tall
     const CELL_W = 6 * GRID_STEP;    // 4 grid + 2 square tiles space
@@ -207,9 +208,10 @@ export default function GlobeCanvas({ projects, dimmed, onSelectProject }) {
           });
           const mesh = new THREE.Mesh(geom, mat);
           mesh.frustumCulled = false;
+          const rowStagger = r % 2 === 1 ? CELL_W * 0.5 : 0; // Exact 3-tile brick offset on alternating rows
           mesh.userData = {
             project: proj,
-            baseU: (c - (COLS - 1) / 2) * CELL_W,
+            baseU: (c - (COLS - 1) / 2) * CELL_W + rowStagger,
             baseV: (r - (ROWS - 1) / 2) * CELL_H,
             hoverScale: 1
           };
