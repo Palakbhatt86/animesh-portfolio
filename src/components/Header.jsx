@@ -46,14 +46,14 @@ export default function Header({
   return (
     <header className="pointer-events-auto fixed left-0 top-0 z-40 w-full border-b border-white/12 bg-[#181616]">
       {/* Desktop Full-Bleed Architectural Square-Grid Header */}
-      <div className="hidden h-[124px] w-full grid-cols-[1fr_minmax(280px,350px)_1fr] md:grid">
+      <div className="hidden h-[164px] w-full grid-cols-[1fr_minmax(320px,400px)_1fr] md:grid">
         {/* LEFT SECTION */}
         <div className="flex flex-col border-r border-white/12">
           {/* Top Bar: About Me | Projects | spacer */}
-          <div className="flex h-[40px] items-stretch border-b border-white/12">
+          <div className="flex h-[50px] items-stretch border-b border-white/12">
             <button
               onClick={() => onToggleSection('about')}
-              className={`flex min-w-[98px] items-center justify-center border-r border-white/12 px-4 font-mono-ui text-[11px] font-medium uppercase tracking-[0.14em] transition-colors cursor-pointer ${
+              className={`flex min-w-[112px] items-center justify-center border-r border-white/12 px-5 font-mono-ui text-[11.5px] font-medium uppercase tracking-[0.14em] transition-colors cursor-pointer ${
                 view === 'about'
                   ? 'bg-[#ff3831] text-[#fffddb]'
                   : 'text-[#fffddb]/80 hover:bg-white/5 hover:text-[#fffddb]'
@@ -63,7 +63,7 @@ export default function Header({
             </button>
             <button
               onClick={onOpenShowcase}
-              className={`flex min-w-[98px] items-center justify-center border-r border-white/12 px-4 font-mono-ui text-[11px] font-medium uppercase tracking-[0.14em] transition-colors cursor-pointer ${
+              className={`flex min-w-[112px] items-center justify-center border-r border-white/12 px-5 font-mono-ui text-[11.5px] font-medium uppercase tracking-[0.14em] transition-colors cursor-pointer ${
                 view === 'project'
                   ? 'bg-[#fffddb] text-[#181616]'
                   : 'text-[#fffddb]/80 hover:bg-white/5 hover:text-[#fffddb]'
@@ -79,23 +79,23 @@ export default function Header({
             <button
               onClick={onNavigateHome}
               title="Return to Home"
-              className="group flex w-[116px] shrink-0 items-center justify-center border-r border-white/12 transition-colors hover:bg-white/5 cursor-pointer"
+              className="group flex w-[140px] shrink-0 items-center justify-center border-r border-white/12 transition-colors hover:bg-white/5 cursor-pointer"
             >
-              <div className="flex h-[56px] w-[56px] flex-col items-center justify-center border border-[#ff3831]/60 bg-[#ff3831]/10 transition-colors group-hover:bg-[#ff3831]">
-                <span className="font-display text-[28px] leading-none tracking-tight text-[#fffddb]">
+              <div className="flex h-[72px] w-[72px] flex-col items-center justify-center border border-[#ff3831]/60 bg-[#ff3831]/10 transition-colors group-hover:bg-[#ff3831]">
+                <span className="font-display text-[36px] leading-none tracking-tight text-[#fffddb]">
                   AK
                 </span>
               </div>
             </button>
 
             <div className="flex flex-1 flex-col">
-              <div className="flex h-1/2 items-center justify-center border-b border-white/12 px-3">
-                <span className="font-display text-[19px] leading-none tracking-[0.02em] text-[#fffddb] lg:text-[22px]">
+              <div className="flex h-1/2 items-center justify-center border-b border-white/12 px-4">
+                <span className="font-display text-[22px] leading-none tracking-[0.02em] text-[#fffddb] lg:text-[26px]">
                   {profile.taglineLeft || 'Motion + Graphic + AI'}
                 </span>
               </div>
-              <div className="flex h-1/2 items-center justify-center px-3">
-                <span className="flex items-center gap-1.5 font-mono-ui text-[10px] uppercase tracking-[0.14em] text-[#fffddb]/55">
+              <div className="flex h-1/2 items-center justify-center px-4">
+                <span className="flex items-center gap-1.5 font-mono-ui text-[11px] uppercase tracking-[0.14em] text-[#fffddb]/55">
                   <span className="h-1.5 w-1.5 rounded-full bg-[#ff3831] animate-pulse" />
                   <span>IN • {timecode} IST</span>
                 </span>
@@ -108,15 +108,15 @@ export default function Header({
         <button
           onClick={onNavigateHome}
           title="Return to Home"
-          className="group flex flex-col items-center justify-center px-5 text-center transition-colors hover:bg-white/[0.02] cursor-pointer"
+          className="group flex flex-col items-center justify-center px-6 text-center transition-colors hover:bg-white/[0.02] cursor-pointer"
         >
-          <span className="flex items-baseline gap-2 text-[36px] leading-none text-[#fffddb] lg:text-[42px]">
+          <span className="flex items-baseline gap-2.5 text-[44px] leading-none text-[#fffddb] lg:text-[52px]">
             <span className="font-bold tracking-[-0.03em]">{profile.firstName}</span>
-            <span className="font-display italic font-normal text-[40px] lg:text-[46px]">
+            <span className="font-display italic font-normal text-[48px] lg:text-[56px]">
               {profile.lastName}
             </span>
           </span>
-          <span className="mt-2 font-mono-ui text-[10px] uppercase tracking-[0.2em] text-[#fffddb]/55">
+          <span className="mt-3 font-mono-ui text-[11.5px] uppercase tracking-[0.2em] text-[#fffddb]/55">
             {profile.role || 'Motion & Graphic Designer'}
           </span>
         </button>
@@ -124,11 +124,11 @@ export default function Header({
         {/* RIGHT SECTION */}
         <div className="flex flex-col border-l border-white/12">
           {/* Top Bar: spacer | Skills | Experience */}
-          <div className="flex h-[40px] items-stretch border-b border-white/12">
+          <div className="flex h-[50px] items-stretch border-b border-white/12">
             <div className="flex-1" />
             <button
               onClick={() => onToggleSection('skills')}
-              className={`flex min-w-[94px] items-center justify-center border-l border-white/12 px-4 font-mono-ui text-[11px] font-medium uppercase tracking-[0.14em] transition-colors cursor-pointer ${
+              className={`flex min-w-[106px] items-center justify-center border-l border-white/12 px-5 font-mono-ui text-[11.5px] font-medium uppercase tracking-[0.14em] transition-colors cursor-pointer ${
                 view === 'skills'
                   ? 'bg-[#ff3831] text-[#fffddb]'
                   : 'text-[#fffddb]/80 hover:bg-white/5 hover:text-[#fffddb]'
@@ -138,7 +138,7 @@ export default function Header({
             </button>
             <button
               onClick={() => onToggleSection('experience')}
-              className={`flex min-w-[112px] items-center justify-center border-l border-white/12 px-4 font-mono-ui text-[11px] font-medium uppercase tracking-[0.14em] transition-colors cursor-pointer ${
+              className={`flex min-w-[124px] items-center justify-center border-l border-white/12 px-5 font-mono-ui text-[11.5px] font-medium uppercase tracking-[0.14em] transition-colors cursor-pointer ${
                 view === 'experience'
                   ? 'bg-[#ff3831] text-[#fffddb]'
                   : 'text-[#fffddb]/80 hover:bg-white/5 hover:text-[#fffddb]'
@@ -151,22 +151,22 @@ export default function Header({
           {/* Bottom Bar: Tagline Right / Location | Start A Project Square CTA */}
           <div className="flex flex-1 items-stretch">
             <div className="flex flex-1 flex-col">
-              <div className="flex h-1/2 items-center justify-center border-b border-white/12 px-3">
-                <span className="font-display text-[19px] leading-none tracking-[0.02em] text-[#fffddb] lg:text-[22px]">
+              <div className="flex h-1/2 items-center justify-center border-b border-white/12 px-4">
+                <span className="font-display text-[22px] leading-none tracking-[0.02em] text-[#fffddb] lg:text-[26px]">
                   {profile.taglineRight || 'Crafting Visuals That Hit Hard'}
                 </span>
               </div>
-              <div className="flex h-1/2 items-center justify-center px-3">
-                <span className="font-mono-ui text-[10px] uppercase tracking-[0.16em] text-[#fffddb]/45">
+              <div className="flex h-1/2 items-center justify-center px-4">
+                <span className="font-mono-ui text-[11px] uppercase tracking-[0.16em] text-[#fffddb]/45">
                   {profile.location || 'Mumbai, India'}
                 </span>
               </div>
             </div>
 
-            <div className="flex w-[130px] shrink-0 items-stretch border-l border-white/12 p-1.5">
+            <div className="flex w-[156px] shrink-0 items-stretch border-l border-white/12 p-2">
               <button
                 onClick={onToggleContact}
-                className="flex h-full w-full items-center justify-center gap-1.5 rounded-[4px] bg-[#ff3831] px-2 font-display text-[19px] leading-none text-[#fffddb] transition-all hover:brightness-110 active:scale-[0.98] cursor-pointer"
+                className="flex h-full w-full items-center justify-center gap-1.5 rounded-[4px] bg-[#ff3831] px-2 font-display text-[23px] leading-none text-[#fffddb] transition-all hover:brightness-110 active:scale-[0.98] cursor-pointer"
               >
                 {isContact ? (
                   <>
@@ -183,7 +183,7 @@ export default function Header({
       </div>
 
       {/* Mobile Square-Grid Header */}
-      <div className="flex h-[60px] items-stretch justify-between md:hidden">
+      <div className="flex h-[72px] items-stretch justify-between md:hidden">
         <button
           onClick={() => handleMobileNav(onNavigateHome)}
           className="flex items-center px-3.5 text-left"
