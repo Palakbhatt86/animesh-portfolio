@@ -218,9 +218,9 @@ function computeJustifiedRects(tileList, loadedMedia, width, height, gap) {
 }
 
 export function createClusterCanvas(project, onTextureUpdate) {
-  // Taller, narrower cluster proportion (1024 x 720, matching 4.20 x 2.96 grid-locked clusters)
+  // Exact 4:3 cluster proportion (1024 x 768) matching 4x3 square wireframe boxes
   const width = 1024;
-  const height = 720;
+  const height = 768;
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;

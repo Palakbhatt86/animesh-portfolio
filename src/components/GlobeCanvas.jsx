@@ -100,14 +100,13 @@ export default function GlobeCanvas({ projects, dimmed, onSelectProject }) {
     const gridGroup = new THREE.Group();
     scene.add(gridGroup);
 
-    const GRID_STEP_X = 1.05; // Narrower horizontal tile width
-    const GRID_STEP_Y = 1.48; // Taller vertical tile height
+    const GRID_STEP = 1.18; // Equal height & width -> true 1:1 square wireframe boxes
     const MAX_ARC_X = 34;
     const MAX_ARC_Z = 28;
     const vLines = [];
     const hLines = [];
 
-    const V_COUNT = 30;
+    const V_COUNT = 28;
     for (let ix = -V_COUNT; ix <= V_COUNT; ix++) {
       const pts = [];
       for (let s = -36; s <= 36; s++) {
@@ -117,10 +116,10 @@ export default function GlobeCanvas({ projects, dimmed, onSelectProject }) {
       const line = new THREE.Line(g, gridMaterial);
       line.frustumCulled = false;
       gridGroup.add(line);
-      vLines.push({ base: ix * GRID_STEP_X, geom: g });
+      vLines.push({ base: ix * GRID_STEP, geom: g });
     }
 
-    const H_COUNT = 22;
+    const H_COUNT = 24;
     for (let iz = -H_COUNT; iz <= H_COUNT; iz++) {
       const pts = [];
       for (let s = -36; s <= 36; s++) {
@@ -130,12 +129,12 @@ export default function GlobeCanvas({ projects, dimmed, onSelectProject }) {
       const line = new THREE.Line(g, gridMaterial);
       line.frustumCulled = false;
       gridGroup.add(line);
-      hLines.push({ base: iz * GRID_STEP_Y, geom: g });
+      hLines.push({ base: iz * GRID_STEP, geom: g });
     }
 
     function updateGridLines(offX, offY) {
-      const modX = ((offX % GRID_STEP_X) + GRID_STEP_X) % GRID_STEP_X;
-      const modY = ((offY % GRID_STEP_Y) + GRID_STEP_Y) % GRID_STEP_Y;
+      const modX = ((offX % GRID_STEP) + GRID_STEP) % GRID_STEP;
+      const modY = ((offY % GRID_STEP) + GRID_STEP) % GRID_STEP;
 
       vLines.forEach(({ base, geom }) => {
         const pos = geom.attributes.position;
@@ -178,15 +177,14 @@ export default function GlobeCanvas({ projects, dimmed, onSelectProject }) {
     });
     const textures = clusterEntries.map((e) => e.texture);
 
-    // Exact grid-locked 7 x 7 infinite toroidal layout:
-    // Taller, narrower 4x2 clusters (4.20 wide x 2.96 tall) with an EXACT 2-tile gap
-    // both horizontally and vertically between every cluster.
+    // Exact grid-locked 7 x 7 infinite toroidal layout on true 1:1 square wireframe boxes:
+    // Each project cluster spans 4x3 square boxes with an EXACT 2-box gap horizontally & vertically.
     const COLS = 7;
     const ROWS = 7;
-    const CLUSTER_W = 4 * GRID_STEP_X; // 4.20 (narrower)
-    const CLUSTER_H = 2 * GRID_STEP_Y; // 2.96 (taller)
-    const CELL_W = 6 * GRID_STEP_X;    // 6.30 (4 cluster + 2-tile gap)
-    const CELL_H = 4 * GRID_STEP_Y;    // 5.92 (2 cluster + 2-tile gap)
+    const CLUSTER_W = 4 * GRID_STEP; // 4 square boxes wide
+    const CLUSTER_H = 3 * GRID_STEP; // 3 square boxes tall
+    const CELL_W = 6 * GRID_STEP;    // 4 cluster + 2 square boxes gap
+    const CELL_H = 5 * GRID_STEP;    // 3 cluster + 2 square boxes gap
     const SPAN_W = COLS * CELL_W;
     const SPAN_H = ROWS * CELL_H;
 
@@ -211,7 +209,7 @@ export default function GlobeCanvas({ projects, dimmed, onSelectProject }) {
           mesh.userData = {
             project: proj,
             baseU: (c - (COLS - 1) / 2) * CELL_W,
-            baseV: (r - (ROWS - 1) / 2) * CELL_H,
+            baseV: (r - (ROWS - 1) / 2) * CELL_H + 0.5 * GRID_STEP,
             hoverScale: 1
           };
           clusterGroup.add(mesh);
