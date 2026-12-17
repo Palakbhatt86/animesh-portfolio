@@ -46,11 +46,11 @@ export default function Header({
   return (
     <header className="pointer-events-auto fixed left-0 top-0 z-40 w-full border-b border-white/12 bg-[#181616]">
       {/* Desktop Full-Bleed Architectural Square-Grid Header */}
-      <div className="hidden h-[164px] w-full grid-cols-[1fr_minmax(320px,400px)_1fr] md:grid">
+      <div className="hidden h-[184px] w-full grid-cols-[1fr_minmax(340px,420px)_1fr] md:grid">
         {/* LEFT SECTION */}
         <div className="flex flex-col border-r border-white/12">
           {/* Top Bar: About Me | Projects | spacer */}
-          <div className="flex h-[50px] items-stretch border-b border-white/12">
+          <div className="flex h-[54px] items-stretch border-b border-white/12">
             <button
               onClick={() => onToggleSection('about')}
               className={`flex min-w-[112px] items-center justify-center border-r border-white/12 px-5 font-mono-ui text-[11.5px] font-medium uppercase tracking-[0.14em] transition-colors cursor-pointer ${
@@ -124,7 +124,7 @@ export default function Header({
         {/* RIGHT SECTION */}
         <div className="flex flex-col border-l border-white/12">
           {/* Top Bar: spacer | Skills | Experience */}
-          <div className="flex h-[50px] items-stretch border-b border-white/12">
+          <div className="flex h-[54px] items-stretch border-b border-white/12">
             <div className="flex-1" />
             <button
               onClick={() => onToggleSection('skills')}
@@ -183,7 +183,7 @@ export default function Header({
       </div>
 
       {/* Mobile Square-Grid Header */}
-      <div className="flex h-[72px] items-stretch justify-between md:hidden">
+      <div className="flex h-[78px] items-stretch justify-between md:hidden">
         <button
           onClick={() => handleMobileNav(onNavigateHome)}
           className="flex items-center px-3.5 text-left"

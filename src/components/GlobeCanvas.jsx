@@ -423,20 +423,20 @@ export default function GlobeCanvas({ projects, dimmed, onSelectProject }) {
 
       {/* Solid top cap above the header so the globe fades smoothly right below it */}
       <div
-        className="pointer-events-none fixed inset-x-0 top-0 z-10 h-[172px]"
+        className="pointer-events-none fixed inset-x-0 top-0 z-10 h-[192px]"
         style={{
           background:
-            'linear-gradient(180deg, #181616 0%, #181616 44%, rgba(24,22,22,0.55) 78%, transparent 100%)'
+            'linear-gradient(180deg, #181616 0%, #181616 46%, rgba(24,22,22,0.55) 80%, transparent 100%)'
         }}
       />
 
       {/* Live coordinate readouts */}
       {!dimmed && (
         <>
-          <div className="pointer-events-none fixed left-6 top-[182px] z-10 hidden font-mono-ui text-[12px] tracking-wider text-[#fffddb]/35 md:block">
+          <div className="pointer-events-none fixed left-6 top-[202px] z-10 hidden font-mono-ui text-[12px] tracking-wider text-[#fffddb]/35 md:block">
             {coords.x.toFixed(6)}
           </div>
-          <div className="pointer-events-none fixed right-6 top-[182px] z-10 hidden font-mono-ui text-[12px] tracking-wider text-[#fffddb]/35 md:block">
+          <div className="pointer-events-none fixed right-6 top-[202px] z-10 hidden font-mono-ui text-[12px] tracking-wider text-[#fffddb]/35 md:block">
             {coords.y.toFixed(6)}
           </div>
         </>
