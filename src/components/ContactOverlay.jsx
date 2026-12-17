@@ -247,7 +247,7 @@ export default function ContactOverlay({ profile, onSubmitted }) {
                 {scopeOpen && (
                   <ul
                     role="listbox"
-                    className="glass-panel animate-fade-fast absolute left-0 right-0 top-[calc(100%+8px)] z-40 space-y-1 rounded-[20px] p-2"
+                    className="glass-dropdown animate-fade-fast absolute left-0 right-0 top-[calc(100%+8px)] z-40 space-y-1 rounded-[20px] p-2"
                   >
                     {PROJECT_SCOPES.map((scope) => {
                       const selected = form.budget === scope;

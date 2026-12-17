@@ -548,7 +548,7 @@ export default function ProjectShowcase({
 
           {/* Project Switcher Dropdown */}
           {dropdownOpen && (
-            <div className="glass-panel dark-scroll absolute left-1/2 top-[calc(100%+10px)] max-h-[65vh] w-[270px] -translate-x-1/2 rounded-[22px] p-3">
+            <div className="glass-dropdown dark-scroll absolute left-1/2 top-[calc(100%+10px)] max-h-[65vh] w-[270px] -translate-x-1/2 rounded-[22px] p-3">
               {Object.entries(grouped).map(([cat, list]) => (
                 <div key={cat} className="mb-3 last:mb-0">
                   <div className="px-2 py-1 font-mono-ui text-[10px] font-medium uppercase tracking-[0.12em] text-[#fffddb]/45">
@@ -623,7 +623,7 @@ export default function ProjectShowcase({
         </div>
 
         {dropdownOpen && (
-          <div className="glass-panel dark-scroll pointer-events-auto mt-2 max-h-[60vh] w-full rounded-[22px] p-3">
+          <div className="glass-dropdown dark-scroll pointer-events-auto mt-2 max-h-[60vh] w-full rounded-[22px] p-3">
             {Object.entries(grouped).map(([cat, list]) => (
               <div key={cat} className="mb-3 last:mb-0">
                 <div className="px-2 py-1 font-mono-ui text-[10px] font-medium uppercase tracking-[0.12em] text-[#fffddb]/45">

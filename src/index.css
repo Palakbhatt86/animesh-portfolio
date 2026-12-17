@@ -56,17 +56,31 @@ body,
 .glass-panel {
   background: linear-gradient(
     155deg,
-    rgba(34, 31, 31, 0.94) 0%,
-    rgba(24, 22, 22, 0.95) 45%,
-    rgba(16, 14, 14, 0.97) 100%
+    rgba(30, 27, 27, 0.97) 0%,
+    rgba(22, 20, 20, 0.98) 45%,
+    rgba(16, 14, 14, 0.99) 100%
   );
   border: 1px solid rgba(255, 255, 255, 0.20);
   backdrop-filter: blur(36px) saturate(195%);
   -webkit-backdrop-filter: blur(36px) saturate(195%);
   box-shadow:
-    0 24px 64px rgba(0, 0, 0, 0.72),
-    inset 0 1.5px 0 rgba(255, 255, 255, 0.28),
+    0 24px 64px rgba(0, 0, 0, 0.78),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.26),
     inset 0 -1px 0 rgba(255, 255, 255, 0.07);
+}
+
+.glass-dropdown {
+  background: linear-gradient(
+    155deg,
+    rgba(26, 24, 24, 0.99) 0%,
+    rgba(19, 17, 17, 0.995) 55%,
+    rgba(14, 12, 12, 1) 100%
+  );
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow:
+    0 26px 68px rgba(0, 0, 0, 0.86),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.26),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.08);
 }
 
 .glass-card {
