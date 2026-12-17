@@ -40,48 +40,48 @@ body,
 .glass-pill {
   background: linear-gradient(
     145deg,
-    rgba(255, 255, 255, 0.13) 0%,
-    rgba(36, 32, 32, 0.52) 48%,
-    rgba(18, 16, 16, 0.62) 100%
+    rgba(38, 34, 34, 0.86) 0%,
+    rgba(24, 22, 22, 0.9) 50%,
+    rgba(16, 14, 14, 0.94) 100%
   );
   border: 1px solid rgba(255, 255, 255, 0.22);
   backdrop-filter: blur(28px) saturate(190%);
   -webkit-backdrop-filter: blur(28px) saturate(190%);
   box-shadow:
-    0 14px 40px rgba(0, 0, 0, 0.5),
-    inset 0 1px 0 rgba(255, 255, 255, 0.34),
+    0 14px 40px rgba(0, 0, 0, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.3),
     inset 0 -1px 0 rgba(255, 255, 255, 0.08);
 }
 
 .glass-panel {
   background: linear-gradient(
     155deg,
-    rgba(255, 255, 255, 0.10) 0%,
-    rgba(28, 25, 25, 0.62) 38%,
-    rgba(18, 16, 16, 0.74) 100%
+    rgba(34, 31, 31, 0.94) 0%,
+    rgba(24, 22, 22, 0.95) 45%,
+    rgba(16, 14, 14, 0.97) 100%
   );
   border: 1px solid rgba(255, 255, 255, 0.20);
   backdrop-filter: blur(36px) saturate(195%);
   -webkit-backdrop-filter: blur(36px) saturate(195%);
   box-shadow:
-    0 24px 64px rgba(0, 0, 0, 0.62),
-    inset 0 1.5px 0 rgba(255, 255, 255, 0.30),
+    0 24px 64px rgba(0, 0, 0, 0.72),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.28),
     inset 0 -1px 0 rgba(255, 255, 255, 0.07);
 }
 
 .glass-card {
   background: linear-gradient(
     145deg,
-    rgba(255, 255, 255, 0.09) 0%,
-    rgba(32, 29, 29, 0.55) 55%,
-    rgba(20, 18, 18, 0.68) 100%
+    rgba(40, 36, 36, 0.92) 0%,
+    rgba(26, 24, 24, 0.94) 55%,
+    rgba(19, 17, 17, 0.96) 100%
   );
   border: 1px solid rgba(255, 255, 255, 0.16);
   backdrop-filter: blur(22px) saturate(170%);
   -webkit-backdrop-filter: blur(22px) saturate(170%);
   box-shadow:
-    0 12px 32px rgba(0, 0, 0, 0.4),
-    inset 0 1px 0 rgba(255, 255, 255, 0.24);
+    0 12px 32px rgba(0, 0, 0, 0.48),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22);
 }
 
 .glass-input {
