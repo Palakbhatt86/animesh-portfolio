@@ -100,13 +100,14 @@ export default function GlobeCanvas({ projects, dimmed, onSelectProject }) {
     const gridGroup = new THREE.Group();
     scene.add(gridGroup);
 
-    const GRID_STEP = 1.25;
+    const GRID_STEP_X = 1.05; // Narrower horizontal tile width
+    const GRID_STEP_Y = 1.48; // Taller vertical tile height
     const MAX_ARC_X = 34;
     const MAX_ARC_Z = 28;
     const vLines = [];
     const hLines = [];
 
-    const V_COUNT = 26;
+    const V_COUNT = 30;
     for (let ix = -V_COUNT; ix <= V_COUNT; ix++) {
       const pts = [];
       for (let s = -36; s <= 36; s++) {
@@ -116,7 +117,7 @@ export default function GlobeCanvas({ projects, dimmed, onSelectProject }) {
       const line = new THREE.Line(g, gridMaterial);
       line.frustumCulled = false;
       gridGroup.add(line);
-      vLines.push({ base: ix * GRID_STEP, geom: g });
+      vLines.push({ base: ix * GRID_STEP_X, geom: g });
     }
 
     const H_COUNT = 22;
@@ -129,12 +130,12 @@ export default function GlobeCanvas({ projects, dimmed, onSelectProject }) {
       const line = new THREE.Line(g, gridMaterial);
       line.frustumCulled = false;
       gridGroup.add(line);
-      hLines.push({ base: iz * GRID_STEP, geom: g });
+      hLines.push({ base: iz * GRID_STEP_Y, geom: g });
     }
 
     function updateGridLines(offX, offY) {
-      const modX = ((offX % GRID_STEP) + GRID_STEP) % GRID_STEP;
-      const modY = ((offY % GRID_STEP) + GRID_STEP) % GRID_STEP;
+      const modX = ((offX % GRID_STEP_X) + GRID_STEP_X) % GRID_STEP_X;
+      const modY = ((offY % GRID_STEP_Y) + GRID_STEP_Y) % GRID_STEP_Y;
 
       vLines.forEach(({ base, geom }) => {
         const pos = geom.attributes.position;
@@ -178,14 +179,14 @@ export default function GlobeCanvas({ projects, dimmed, onSelectProject }) {
     const textures = clusterEntries.map((e) => e.texture);
 
     // Exact grid-locked 7 x 7 infinite toroidal layout:
-    // Each 6-card cluster is EXACTLY 4 grid squares wide x 2 grid squares tall,
-    // separated by EXACTLY 2 empty grid squares horizontally and 3 empty grid squares vertically.
+    // Taller, narrower 4x2 clusters (4.20 wide x 2.96 tall) with an EXACT 2-tile gap
+    // both horizontally and vertically between every cluster.
     const COLS = 7;
     const ROWS = 7;
-    const CLUSTER_W = 4 * GRID_STEP; // 5.00
-    const CLUSTER_H = 2 * GRID_STEP; // 2.50
-    const CELL_W = 6 * GRID_STEP;    // 7.50 (4 cluster + 2 gap)
-    const CELL_H = 5 * GRID_STEP;    // 6.25 (2 cluster + 3 gap)
+    const CLUSTER_W = 4 * GRID_STEP_X; // 4.20 (narrower)
+    const CLUSTER_H = 2 * GRID_STEP_Y; // 2.96 (taller)
+    const CELL_W = 6 * GRID_STEP_X;    // 6.30 (4 cluster + 2-tile gap)
+    const CELL_H = 4 * GRID_STEP_Y;    // 5.92 (2 cluster + 2-tile gap)
     const SPAN_W = COLS * CELL_W;
     const SPAN_H = ROWS * CELL_H;
 

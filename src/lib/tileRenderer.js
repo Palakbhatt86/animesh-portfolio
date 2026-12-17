@@ -125,15 +125,15 @@ function drawPattern(ctx, tile, x, y, w, h, isWide) {
 }
 
 export function createClusterCanvas(project, onTextureUpdate) {
-  // Exact 2:1 (4x2 grid squares) cluster aspect ratio so every card edge & seam locks onto the wireframe grid
+  // Taller, narrower cluster proportion (1024 x 720, matching 4.20 x 2.96 grid-locked clusters)
   const width = 1024;
-  const height = 512;
+  const height = 720;
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;
   const ctx = canvas.getContext('2d');
 
-  const gap = 6;
+  const gap = 8;
   const radius = 0;
   const rowH = (height - gap) / 2;
   const halfW = (width - gap) / 2;
