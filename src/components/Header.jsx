@@ -153,7 +153,7 @@ export default function Header({
             <div className="flex flex-1 flex-col">
               <div className="flex h-1/2 items-center justify-center border-b border-white/12 px-4">
                 <span className="font-display text-[22px] leading-none tracking-[0.02em] text-[#fffddb] lg:text-[26px]">
-                  {profile.taglineRight || 'Crafting Visuals That Hit Hard'}
+                  {profile.taglineRight || 'Motion and Graphic Designer'}
                 </span>
               </div>
               <div className="flex h-1/2 items-center justify-center px-4">

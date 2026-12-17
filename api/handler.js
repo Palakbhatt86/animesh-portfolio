@@ -180,7 +180,7 @@ const DEFAULT_PROFILE = {
   lastName: 'Kumar',
   role: 'Motion & Graphic Designer',
   taglineLeft: 'Motion + Graphic + AI',
-  taglineRight: 'Crafting Visuals That Hit Hard',
+  taglineRight: 'Motion and Graphic Designer',
   aboutHeading: 'ANIMESH KUMAR',
   aboutParagraphs: [
     'Creative Motion Graphics & Graphic Designer with 4+ years of experience in motion design, graphic design, video editing, and visual communication.',
