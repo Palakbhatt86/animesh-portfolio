@@ -74,7 +74,7 @@ export default function Header({
             <div className="flex-1" />
           </div>
 
-          {/* Bottom Bar: AK Monogram Square | Motion + Graphic + AI / Live IST */}
+          {/* Bottom Bar: AK Monogram Square | Motion + Graphic + Video + AI / Live IST */}
           <div className="flex flex-1 items-stretch">
             <button
               onClick={onNavigateHome}
@@ -91,7 +91,7 @@ export default function Header({
             <div className="flex flex-1 flex-col">
               <div className="flex h-1/2 items-center justify-center border-b border-white/12 px-4">
                 <span className="font-display text-[22px] leading-none tracking-[0.02em] text-[#fffddb] lg:text-[26px]">
-                  {profile.taglineLeft || 'Motion + Graphic + AI'}
+                  {profile.taglineLeft || 'Motion + Graphic + Video + AI'}
                 </span>
               </div>
               <div className="flex h-1/2 items-center justify-center px-4">
@@ -153,7 +153,7 @@ export default function Header({
             <div className="flex flex-1 flex-col">
               <div className="flex h-1/2 items-center justify-center border-b border-white/12 px-4">
                 <span className="font-display text-[22px] leading-none tracking-[0.02em] text-[#fffddb] lg:text-[26px]">
-                  {profile.taglineRight || 'Motion and Graphic Designer'}
+                  {profile.taglineRight || 'Creative Visual Designer'}
                 </span>
               </div>
               <div className="flex h-1/2 items-center justify-center px-4">
@@ -241,7 +241,7 @@ export default function Header({
               <span className="h-1.5 w-1.5 rounded-full bg-[#ff3831] animate-pulse" />
               IN • {timecode} IST
             </span>
-            <span>{profile.taglineLeft || 'Motion + Graphic + AI'}</span>
+            <span>{profile.taglineLeft || 'Motion + Graphic + Video + AI'}</span>
           </div>
         </div>
       )}
