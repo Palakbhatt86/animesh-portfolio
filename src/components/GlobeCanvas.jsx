@@ -2,26 +2,27 @@ import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { createClusterCanvas } from '../lib/tileRenderer';
 
-const SPHERE_RADIUS = 20.0;
+const RADIUS_X = 42.0; // Broad, shallow horizontal curve (avoids tight circular ball look)
+const RADIUS_Z = 24.0; // Smooth vertical horizon roll emerging from beneath the header
 
-// Exact 3D spherical dome projection matching the reference grid alignment:
-// Wide graceful top horizon & side dome curvature where every 4x2 tile cluster
-// locks mathematically onto the underlying wireframe grid squares.
+// Wide ellipsoidal dome projection matching labs.griflan.com:
+// Broad, nearly-flat horizontal expanse across the middle & foreground with a gentle
+// horizon roll under the header and exact grid-locked 4x2 cluster alignment.
 function projectToDome(u, v) {
-  const maxAngle = Math.PI * 0.46;
-  const tx = Math.max(-maxAngle, Math.min(maxAngle, u / SPHERE_RADIUS));
-  const tz = Math.max(-maxAngle, Math.min(maxAngle, v / SPHERE_RADIUS));
+  const maxAngle = Math.PI * 0.44;
+  const tx = Math.max(-maxAngle, Math.min(maxAngle, u / RADIUS_X));
+  const tz = Math.max(-maxAngle, Math.min(maxAngle, v / RADIUS_Z));
 
   const cosTx = Math.cos(tx);
   const sinTx = Math.sin(tx);
   const cosTz = Math.cos(tz);
   const sinTz = Math.sin(tz);
 
-  const x = SPHERE_RADIUS * sinTx * cosTz;
-  const z = -SPHERE_RADIUS * sinTz;
-  const y = SPHERE_RADIUS * (cosTx * cosTz - 1);
+  const x = RADIUS_X * sinTx * cosTz;
+  const z = -RADIUS_Z * sinTz;
+  const y = RADIUS_X * (cosTx - 1) + RADIUS_Z * (cosTz - 1);
 
-  return { x, y, z, upDot: cosTx * cosTz };
+  return { x, y, z, nx: sinTx, ny: cosTx * cosTz, nz: sinTz, upDot: cosTx * cosTz };
 }
 
 function buildCurvedTileGeometry(width, height, segX = 16, segY = 8) {
@@ -42,11 +43,8 @@ function deformGeometry(geom, centerU, centerV, width, height) {
       const u = centerU + fx * width;
       const v = centerV + fy * height;
       const p = projectToDome(u, v);
-      // Slight radial lift above the wireframe grid
-      const nx = p.x / SPHERE_RADIUS;
-      const ny = (p.y + SPHERE_RADIUS) / SPHERE_RADIUS;
-      const nz = p.z / SPHERE_RADIUS;
-      pos.setXYZ(idx, p.x + nx * lift, p.y + ny * lift, p.z + nz * lift);
+      // Slight lift along dome normal above the wireframe grid
+      pos.setXYZ(idx, p.x + p.nx * lift, p.y + p.ny * lift, p.z + p.nz * lift);
       idx++;
     }
   }
@@ -74,17 +72,17 @@ export default function GlobeCanvas({ projects, dimmed, onSelectProject }) {
     const scene = new THREE.Scene();
     scene.background = new THREE.Color('#181616');
     // Smooth horizon fog fading the distant top & side dome limbs into charcoal #181616
-    scene.fog = new THREE.Fog('#181616', 18.5, 36.0);
+    scene.fog = new THREE.Fog('#181616', 17.0, 35.0);
 
     const isMobile = width < 768;
-    const camera = new THREE.PerspectiveCamera(isMobile ? 54 : 40, width / height, 0.1, 120);
-    // Exact panoramic dome vantage showing top row, middle row, and bottom row with 2-col / 3-row wireframe gaps
+    const camera = new THREE.PerspectiveCamera(isMobile ? 54 : 44, width / height, 0.1, 140);
+    // Broad, shallow horizon vantage matching labs.griflan.com (not a tight circular sphere)
     if (isMobile) {
-      camera.position.set(0, 10.4, 14.0);
-      camera.lookAt(0, -1.6, -1.2);
+      camera.position.set(0, 8.6, 12.0);
+      camera.lookAt(0, -1.85, -1.4);
     } else {
-      camera.position.set(0, 9.6, 12.8);
-      camera.lookAt(0, -1.6, -1.2);
+      camera.position.set(0, 7.6, 10.6);
+      camera.lookAt(0, -1.85, -1.4);
     }
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
@@ -103,12 +101,12 @@ export default function GlobeCanvas({ projects, dimmed, onSelectProject }) {
     scene.add(gridGroup);
 
     const GRID_STEP = 1.25;
-    const MAX_ARC_X = SPHERE_RADIUS * Math.PI * 0.44;
-    const MAX_ARC_Z = SPHERE_RADIUS * Math.PI * 0.44;
+    const MAX_ARC_X = 34;
+    const MAX_ARC_Z = 28;
     const vLines = [];
     const hLines = [];
 
-    const V_COUNT = 22;
+    const V_COUNT = 26;
     for (let ix = -V_COUNT; ix <= V_COUNT; ix++) {
       const pts = [];
       for (let s = -36; s <= 36; s++) {
@@ -297,14 +295,14 @@ export default function GlobeCanvas({ projects, dimmed, onSelectProject }) {
       const w = container.clientWidth || window.innerWidth;
       const h = container.clientHeight || window.innerHeight;
       const mobile = w < 768;
-      camera.fov = mobile ? 54 : 40;
+      camera.fov = mobile ? 54 : 44;
       camera.aspect = w / h;
       if (mobile) {
-        camera.position.set(0, 10.4, 14.0);
-        camera.lookAt(0, -1.6, -1.2);
+        camera.position.set(0, 8.6, 12.0);
+        camera.lookAt(0, -1.85, -1.4);
       } else {
-        camera.position.set(0, 9.6, 12.8);
-        camera.lookAt(0, -1.6, -1.2);
+        camera.position.set(0, 7.6, 10.6);
+        camera.lookAt(0, -1.85, -1.4);
       }
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
