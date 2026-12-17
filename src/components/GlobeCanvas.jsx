@@ -221,11 +221,11 @@ export default function GlobeCanvas({ projects, dimmed, onSelectProject }) {
       }
     }
 
-    // Interactive state — smooth continuous vertical downward road flow by default
+    // Interactive state — calm, slow vertical downward glide by default
     let offsetX = 0.0;
     let offsetY = 2.35;
     let velX = 0.0;
-    let velY = -0.024;
+    let velY = -0.011;
     let isDragging = false;
     let lastPointer = { x: 0, y: 0 };
     let totalDragDist = 0;
@@ -318,10 +318,10 @@ export default function GlobeCanvas({ projects, dimmed, onSelectProject }) {
       frameCount++;
 
       if (!isDragging) {
-        // Smooth, steady vertical downward road flow by default (gently eases on hover for easy clicking)
+        // Calm, slow vertical downward glide by default (gently eases on hover for easy clicking)
         const hoverDamp = hoveredMesh ? 0.45 : 1.0;
         const targetDriftX = 0.0;
-        const targetDriftY = -0.024 * hoverDamp;
+        const targetDriftY = -0.011 * hoverDamp;
         velX = velX * 0.92 + targetDriftX * 0.08;
         velY = velY * 0.94 + targetDriftY * 0.06;
         offsetX += velX;
