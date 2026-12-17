@@ -76,7 +76,7 @@ function AutoPlayVideo({ parsed, title, isModal, onDetectedRatio }) {
         }
       }}
       className={`relative z-10 h-full w-full transition-transform duration-500 ${
-        isModal ? 'object-contain bg-black/50' : 'object-cover group-hover:scale-[1.03]'
+        isModal ? 'object-contain bg-black/50' : 'object-contain group-hover:scale-[1.02]'
       }`}
     />
   );
@@ -156,7 +156,7 @@ function BentoTileCard({ tile, onClick, onHover, onLeave, onDetectedRatio, isMod
               }
             }}
             className={`relative z-10 h-full w-full transition-transform duration-500 ${
-              isModal ? 'object-contain bg-black/40' : 'object-cover group-hover:scale-[1.03]'
+              isModal ? 'object-contain bg-black/40' : 'object-contain group-hover:scale-[1.02]'
             }`}
           />
         )}
@@ -291,71 +291,64 @@ export default function ProjectShowcase({
     return { w, h, ratio: w / h };
   };
 
-  const resolveTileGeometry = (projId, tile, idx) => {
+  const resolveTileRatio = (projId, tile, idx) => {
     const layout = tile?.layout || 'auto';
-    let ratioInfo = null;
+    const detected = detectedRatios[`${projId}-${idx}`];
 
-    if (layout === '1080x1350') ratioInfo = { w: 1080, h: 1350, ratio: 1080 / 1350 };
-    else if (layout === '1080x1080' || layout === 'square') ratioInfo = { w: 1, h: 1, ratio: 1 };
-    else if (layout === '1920x1080' || layout === 'wide') ratioInfo = { w: 16, h: 9, ratio: 16 / 9 };
-    else if (layout === '1080x1920' || layout === 'tall') ratioInfo = { w: 9, h: 16, ratio: 9 / 16 };
-    else if (layout === '45x35') ratioInfo = { w: 45, h: 35, ratio: 45 / 35 };
-    else if (layout === 'custom') ratioInfo = parseRatioString(tile?.customRatio);
-
-    // Fallback to live auto-detected natural media ratio
-    if (!ratioInfo && detectedRatios[`${projId}-${idx}`]) {
-      const r = detectedRatios[`${projId}-${idx}`];
-      ratioInfo = { w: Math.round(r * 1000), h: 1000, ratio: r };
+    // If custom ratio was explicitly entered, honor it
+    if (layout === 'custom') {
+      const custom = parseRatioString(tile?.customRatio);
+      if (custom) return custom;
     }
 
-    // Final fallback for graphic cards with no uploaded media
-    if (!ratioInfo) {
-      const isWideFallback = idx % 6 === 0 || idx % 6 === 5;
-      ratioInfo = isWideFallback ? { w: 16, h: 9, ratio: 16 / 9 } : { w: 1, h: 1, ratio: 1 };
+    // For any uploaded/linked image or video, ALWAYS auto-fit to its exact natural dimensions so nothing is ever cut
+    if (tile?.image && detected && detected > 0.1 && detected < 10) {
+      return { w: Math.round(detected * 1000), h: 1000, ratio: detected };
     }
 
-    const r = ratioInfo.ratio;
+    // Before media finishes loading (or for presets/embeds), use selected preset
+    if (layout === '1080x1350') return { w: 1080, h: 1350, ratio: 1080 / 1350 };
+    if (layout === '1080x1080' || layout === 'square') return { w: 1, h: 1, ratio: 1 };
+    if (layout === '1920x1080' || layout === 'wide') return { w: 16, h: 9, ratio: 16 / 9 };
+    if (layout === '1080x1920' || layout === 'tall') return { w: 9, h: 16, ratio: 9 / 16 };
+    if (layout === '45x35') return { w: 45, h: 35, ratio: 45 / 35 };
 
-    // Harmonic 12-col x 32px-row bento math:
-    // Wide (col-6, row-7) + Square (col-3, row-6) = 13 rows === Vertical 9:16 (col-3, row-13)!
-    let colSpan = 3;
-    let rowSpan = 6;
+    // Fallback for decorative pattern tiles with no uploaded media
+    const isWideFallback = idx % 6 === 0 || idx % 6 === 5;
+    return isWideFallback ? { w: 16, h: 9, ratio: 16 / 9 } : { w: 1, h: 1, ratio: 1 };
+  };
 
-    if (r >= 1.45) {
-      // Video Horizontal 1920x1080 & wide banners
-      colSpan = 6;
-      rowSpan = Math.max(5, Math.min(9, Math.round((650 / r + 16) / 48)));
-      if (Math.abs(r - 16 / 9) < 0.25) rowSpan = 7;
-    } else if (r >= 1.15) {
-      // Banner 45x35
-      colSpan = 4;
-      rowSpan = Math.max(5, Math.min(9, Math.round((430 / r + 16) / 48)));
-      if (Math.abs(r - 45 / 35) < 0.15) rowSpan = 7;
-    } else if (r >= 0.88) {
-      // Square 1080x1080
-      colSpan = 3;
-      rowSpan = 6;
-    } else if (r >= 0.68) {
-      // Post Portrait 1080x1350 (4:5)
-      colSpan = 3;
-      rowSpan = 8;
-    } else {
-      // Video Vertical 1080x1920 (9:16) — aligns flush with Wide (7) + Square (6) = 13!
-      colSpan = 3;
-      rowSpan = 13;
+  // Packs tiles into flush, zero-crop justified rows where every card's width is
+  // proportional to its exact natural aspect ratio (so all cards in a row share the
+  // exact same height and 0 pixels of any image or video are ever cut).
+  const buildJustifiedRows = (projId, tiles) => {
+    const items = tiles.map((tile, idx) => ({
+      tile,
+      idx,
+      ratioInfo: resolveTileRatio(projId, tile, idx)
+    }));
+
+    const rows = [];
+    let current = [];
+    let sumRatio = 0;
+
+    for (const item of items) {
+      current.push(item);
+      sumRatio += item.ratioInfo.ratio;
+
+      // Finish row once combined aspect ratios fill a balanced horizontal band
+      if (sumRatio >= 2.55 || current.length >= 4 || (current.length >= 2 && sumRatio >= 2.15)) {
+        rows.push({ items: current, sumRatio });
+        current = [];
+        sumRatio = 0;
+      }
     }
 
-    const colClassMap = {
-      3: 'col-span-1 sm:col-span-1 md:col-span-3',
-      4: 'col-span-1 sm:col-span-1 md:col-span-4',
-      6: 'col-span-1 sm:col-span-2 md:col-span-6'
-    };
+    if (current.length > 0) {
+      rows.push({ items: current, sumRatio, isPartial: sumRatio < 2.0 });
+    }
 
-    return {
-      colClass: colClassMap[colSpan] || 'col-span-1 md:col-span-3',
-      rowSpan,
-      mobileAspect: `${ratioInfo.w} / ${ratioInfo.h}`
-    };
+    return rows;
   };
 
   const handleCloseToGlobe = () => {
@@ -689,41 +682,53 @@ export default function ProjectShowcase({
                 }}
                 className="scroll-mt-24 will-change-transform"
               >
-                {/* Tight Zero-Gap Harmonic 12-Col Dense Bento Grid */}
-                <div className="grid grid-flow-dense grid-cols-1 gap-3 sm:grid-cols-2 md:auto-rows-[32px] md:grid-cols-12 md:gap-4">
-                  {tiles.map((tile, idx) => {
-                    const key = `${proj.id}-${idx}`;
-                    const { colClass, rowSpan, mobileAspect } = resolveTileGeometry(proj.id, tile, idx);
-                    const openDelay = Math.min(idx * 70, 560);
-                    const reverseIdx = Math.max(0, tiles.length - 1 - idx);
-                    const closeDelay = Math.min(reverseIdx * 55, 385);
+                {/* Zero-Crop Justified Auto-Fit Editorial Grid */}
+                <div className="flex flex-col gap-3 md:gap-4">
+                  {buildJustifiedRows(proj.id, tiles).map((row, rowIdx) => {
+                    const partialMaxWidth = row.isPartial
+                      ? `${Math.round(Math.min(100, Math.max(36, (row.sumRatio / 2.45) * 100)))}%`
+                      : '100%';
                     return (
                       <div
-                        key={key}
-                        className={`${colClass} ${isClosing ? 'tile-cascade-out' : 'tile-cascade-in'} bento-tile-slot`}
-                        style={{
-                          '--tile-rows': rowSpan,
-                          '--tile-aspect': mobileAspect,
-                          animationDelay: `${isClosing ? closeDelay : openDelay}ms`
-                        }}
+                        key={`${proj.id}-row-${rowIdx}`}
+                        className="justified-row flex flex-col gap-3 sm:flex-row md:gap-4"
+                        style={{ '--row-max-w': partialMaxWidth }}
                       >
-                        <BentoTileCard
-                          tile={tile || { title: proj.title }}
-                          onDetectedRatio={(ratio) => {
-                            setDetectedRatios((prev) =>
-                              prev[key] && Math.abs(prev[key] - ratio) < 0.01
-                                ? prev
-                                : { ...prev, [key]: ratio }
-                            );
-                          }}
-                          onHover={() =>
-                            setHoverLabel(
-                              [proj.title, tile?.title, proj.category].filter(Boolean).join('   •   ')
-                            )
-                          }
-                          onLeave={() => setHoverLabel(null)}
-                          onClick={() => setLightbox({ project: proj, index: idx })}
-                        />
+                        {row.items.map(({ tile, idx, ratioInfo }) => {
+                          const key = `${proj.id}-${idx}`;
+                          const openDelay = Math.min(idx * 70, 560);
+                          const reverseIdx = Math.max(0, tiles.length - 1 - idx);
+                          const closeDelay = Math.min(reverseIdx * 55, 385);
+                          return (
+                            <div
+                              key={key}
+                              className={`${isClosing ? 'tile-cascade-out' : 'tile-cascade-in'} min-w-0 w-full`}
+                              style={{
+                                flex: `${ratioInfo.ratio} 1 0%`,
+                                aspectRatio: `${ratioInfo.w} / ${ratioInfo.h}`,
+                                animationDelay: `${isClosing ? closeDelay : openDelay}ms`
+                              }}
+                            >
+                              <BentoTileCard
+                                tile={tile || { title: proj.title }}
+                                onDetectedRatio={(ratio) => {
+                                  setDetectedRatios((prev) =>
+                                    prev[key] && Math.abs(prev[key] - ratio) < 0.01
+                                      ? prev
+                                      : { ...prev, [key]: ratio }
+                                  );
+                                }}
+                                onHover={() =>
+                                  setHoverLabel(
+                                    [proj.title, tile?.title, proj.category].filter(Boolean).join('   •   ')
+                                  )
+                                }
+                                onLeave={() => setHoverLabel(null)}
+                                onClick={() => setLightbox({ project: proj, index: idx })}
+                              />
+                            </div>
+                          );
+                        })}
                       </div>
                     );
                   })}

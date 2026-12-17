@@ -331,6 +331,16 @@ body,
   aspect-ratio: var(--tile-aspect, 1 / 1);
 }
 
+.justified-row {
+  max-width: 100%;
+}
+
+@media (min-width: 640px) {
+  .justified-row {
+    max-width: var(--row-max-w, 100%);
+  }
+}
+
 @media (min-width: 768px) {
   .bento-tile-slot {
     aspect-ratio: auto;
