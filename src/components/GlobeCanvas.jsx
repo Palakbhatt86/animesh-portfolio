@@ -60,6 +60,20 @@ export default function GlobeCanvas({ projects, dimmed, onSelectProject }) {
 
   const onSelectRef = useRef(onSelectProject);
   onSelectRef.current = onSelectProject;
+  const dimmedRef = useRef(dimmed);
+  dimmedRef.current = dimmed;
+  const controllerRef = useRef(null);
+
+  // Immediately pause/resume WebGL loop & background globe videos when switching away from Globe
+  useEffect(() => {
+    const ctrl = controllerRef.current;
+    if (!ctrl) return;
+    if (dimmed) {
+      ctrl.pause();
+    } else {
+      ctrl.resume();
+    }
+  }, [dimmed]);
 
   useEffect(() => {
     const container = mountRef.current;
@@ -87,7 +101,7 @@ export default function GlobeCanvas({ projects, dimmed, onSelectProject }) {
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     renderer.setSize(width, height);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     container.appendChild(renderer.domElement);
 
@@ -313,8 +327,13 @@ export default function GlobeCanvas({ projects, dimmed, onSelectProject }) {
 
     let rafId = 0;
     let frameCount = 0;
+    let isPaused = Boolean(dimmedRef.current);
 
     const animate = () => {
+      if (isPaused) {
+        rafId = 0;
+        return;
+      }
       rafId = requestAnimationFrame(animate);
       frameCount++;
 
@@ -349,8 +368,8 @@ export default function GlobeCanvas({ projects, dimmed, onSelectProject }) {
         deformGeometry(mesh.geometry, u, v, CLUSTER_W * s, CLUSTER_H * s);
       });
 
-      // Raycast hover
-      if (!isDragging && pointerNDC.x > -2) {
+      // Raycast hover every 3rd frame to save CPU
+      if (!isDragging && pointerNDC.x > -2 && frameCount % 3 === 0) {
         raycaster.setFromCamera(pointerNDC, camera);
         const visibleMeshes = clusterMeshes.filter((m) => m.visible);
         const hits = raycaster.intersectObjects(visibleMeshes, false);
@@ -369,14 +388,14 @@ export default function GlobeCanvas({ projects, dimmed, onSelectProject }) {
         }
       }
 
-      // Refresh live looping video frames on the 3D globe (~30fps)
-      if (frameCount % 2 === 0) {
+      // Refresh live looping video frames on the 3D globe (~15fps — smooth & light on GPU)
+      if (frameCount % 4 === 0) {
         for (const entry of clusterEntries) {
           if (entry.hasVideos) entry.redrawVideos();
         }
       }
 
-      if (frameCount % 6 === 0) {
+      if (frameCount % 10 === 0) {
         setCoords({
           x: -37.73585 - offsetX * 3.17,
           y: 174.134838 + (offsetY - 2.35) * 3.17
@@ -386,9 +405,46 @@ export default function GlobeCanvas({ projects, dimmed, onSelectProject }) {
       renderer.render(scene, camera);
     };
 
-    animate();
+    const pause = () => {
+      isPaused = true;
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+      clusterEntries.forEach((e) => e.pauseVideos && e.pauseVideos());
+    };
+
+    const resume = () => {
+      if (!isPaused) return;
+      isPaused = false;
+      clusterEntries.forEach((e) => e.resumeVideos && e.resumeVideos());
+      if (!rafId) animate();
+    };
+
+    controllerRef.current = { pause, resume };
+
+    if (isPaused) {
+      // Render 1 initial static frame then stay paused while dimmed
+      updateGridLines(offsetX, offsetY);
+      clusterMeshes.forEach((mesh) => {
+        const u = wrap(mesh.userData.baseU + offsetX, SPAN_W);
+        const v = wrap(mesh.userData.baseV + offsetY, SPAN_H);
+        const centerProj = projectToDome(u, v);
+        const edgeFade = Math.max(0, Math.min(1, (centerProj.upDot - 0.12) / 0.24));
+        mesh.visible = edgeFade > 0.01;
+        if (!mesh.visible) return;
+        mesh.material.opacity = 0.98 * edgeFade;
+        deformGeometry(mesh.geometry, u, v, CLUSTER_W, CLUSTER_H);
+      });
+      renderer.render(scene, camera);
+      clusterEntries.forEach((e) => e.pauseVideos && e.pauseVideos());
+    } else {
+      animate();
+    }
 
     return () => {
+      controllerRef.current = null;
+      isPaused = true;
       cancelAnimationFrame(rafId);
       domEl.removeEventListener('pointerdown', onPointerDown);
       window.removeEventListener('pointermove', onPointerMove);

@@ -8,23 +8,55 @@ function isVideoTile(tile) {
 }
 
 function AutoPlayVideo({ parsed, title, isModal, onDetectedRatio }) {
+  const wrapRef = useRef(null);
   const videoRef = useRef(null);
   const [useCors, setUseCors] = useState(true);
   const [useEmbedFallback, setUseEmbedFallback] = useState(false);
+  const [inView, setInView] = useState(Boolean(isModal));
 
   useEffect(() => {
     setUseCors(true);
     setUseEmbedFallback(false);
   }, [parsed.url]);
 
+  // Only download & play videos that are actually near/inside the viewport (pauses off-screen videos!)
+  useEffect(() => {
+    if (isModal) {
+      setInView(true);
+      return;
+    }
+    const el = wrapRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') {
+      setInView(true);
+      return;
+    }
+    const obs = new IntersectionObserver(
+      (entries) => {
+        const visible = entries[0]?.isIntersecting ?? false;
+        setInView(visible);
+        const v = videoRef.current;
+        if (v) {
+          if (visible) {
+            v.muted = true;
+            v.play().catch(() => {});
+          } else if (!v.paused) {
+            v.pause();
+          }
+        }
+      },
+      { rootMargin: '180px 0px', threshold: 0.01 }
+    );
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, [isModal]);
+
   const ensurePlaying = () => {
     const v = videoRef.current;
-    if (!v) return;
+    if (!v || (!inView && !isModal)) return;
     if (!isModal) v.muted = true;
     const p = v.play();
     if (p && typeof p.catch === 'function') {
       p.catch(() => {
-        // Fallback to muted autoplay if browser blocks unmuted playback in modal
         v.muted = true;
         v.play().catch(() => {});
       });
@@ -32,8 +64,8 @@ function AutoPlayVideo({ parsed, title, isModal, onDetectedRatio }) {
   };
 
   useEffect(() => {
-    ensurePlaying();
-  }, [parsed.url, useCors, isModal]);
+    if (inView || isModal) ensurePlaying();
+  }, [parsed.url, useCors, isModal, inView]);
 
   if (useEmbedFallback && parsed.fallbackEmbedUrl) {
     return (
@@ -48,41 +80,44 @@ function AutoPlayVideo({ parsed, title, isModal, onDetectedRatio }) {
   }
 
   return (
-    <video
-      ref={videoRef}
-      key={`${parsed.url}-${useCors ? 'cors' : 'nocors'}`}
-      src={parsed.url}
-      poster={parsed.thumbnailUrl || undefined}
-      crossOrigin={useCors ? 'anonymous' : undefined}
-      autoPlay
-      loop
-      muted={!isModal}
-      controls={isModal}
-      playsInline
-      preload="auto"
-      onLoadedMetadata={(e) => {
-        const v = e.currentTarget;
-        if (onDetectedRatio && v.videoWidth && v.videoHeight) {
-          onDetectedRatio(v.videoWidth / v.videoHeight);
-        }
-        ensurePlaying();
-      }}
-      onCanPlay={ensurePlaying}
-      onError={() => {
-        if (useCors) {
-          setUseCors(false);
-        } else if (parsed.fallbackEmbedUrl) {
-          setUseEmbedFallback(true);
-        }
-      }}
-      className={`relative z-10 h-full w-full transition-transform duration-500 ${
-        isModal ? 'object-contain bg-black/50' : 'object-contain group-hover:scale-[1.02]'
-      }`}
-    />
+    <div ref={wrapRef} className="relative z-10 h-full w-full">
+      <video
+        ref={videoRef}
+        key={`${parsed.url}-${useCors ? 'cors' : 'nocors'}`}
+        src={inView || isModal ? parsed.url : undefined}
+        poster={parsed.thumbnailUrl || undefined}
+        crossOrigin={useCors ? 'anonymous' : undefined}
+        autoPlay={inView || isModal}
+        loop
+        muted={!isModal}
+        controls={isModal}
+        playsInline
+        preload={inView || isModal ? 'metadata' : 'none'}
+        onLoadedMetadata={(e) => {
+          const v = e.currentTarget;
+          if (onDetectedRatio && v.videoWidth && v.videoHeight) {
+            onDetectedRatio(v.videoWidth / v.videoHeight);
+          }
+          ensurePlaying();
+        }}
+        onCanPlay={ensurePlaying}
+        onError={() => {
+          if (!inView && !isModal) return;
+          if (useCors) {
+            setUseCors(false);
+          } else if (parsed.fallbackEmbedUrl) {
+            setUseEmbedFallback(true);
+          }
+        }}
+        className={`h-full w-full transition-transform duration-500 ${
+          isModal ? 'object-contain bg-black/50' : 'object-contain group-hover:scale-[1.02]'
+        }`}
+      />
+    </div>
   );
 }
 
-function BentoTileCard({ tile, onClick, onHover, onLeave, onDetectedRatio, isModal = false }) {
+function BentoTileCard({ tile, onClick, onHover, onLeave, onDetectedRatio, isModal = false, priority = false }) {
   const bg = tile.bg || '#221f1f';
   const accent = tile.accent || '#ff3831';
 
@@ -149,6 +184,9 @@ function BentoTileCard({ tile, onClick, onHover, onLeave, onDetectedRatio, isMod
           <img
             src={parsed.url}
             alt={tile.title || 'Project visual'}
+            loading={priority || isModal ? 'eager' : 'lazy'}
+            decoding="async"
+            fetchPriority={priority || isModal ? 'high' : 'low'}
             onLoad={(e) => {
               const img = e.currentTarget;
               if (onDetectedRatio && img.naturalWidth && img.naturalHeight) {
@@ -417,7 +455,7 @@ export default function ProjectShowcase({
     return () => root.removeEventListener('scroll', onScroll);
   }, [projects, onSelectSlug]);
 
-  // 60fps Silky Per-Row Editorial Scroll Curve Animation across the Projects feed
+  // On-demand Per-Row Editorial Scroll Curve Animation (zero idle CPU/reflow when not scrolling!)
   useEffect(() => {
     const root = scrollRef.current;
     if (!root) return;
@@ -426,14 +464,12 @@ export default function ProjectShowcase({
     let lastScrollTop = root.scrollTop;
     let smoothVel = 0;
 
-    const tick = () => {
-      rafId = requestAnimationFrame(tick);
+    const applyRowCurve = () => {
       const currentTop = root.scrollTop;
       const rawVel = currentTop - lastScrollTop;
       lastScrollTop = currentTop;
 
-      // Soft spring-damped velocity for subtle fluid momentum
-      smoothVel = smoothVel * 0.88 + rawVel * 0.12;
+      smoothVel = smoothVel * 0.85 + rawVel * 0.15;
       const velTilt = Math.max(-3.2, Math.min(3.2, -smoothVel * 0.045));
 
       const viewH = root.clientHeight || window.innerHeight;
@@ -442,15 +478,12 @@ export default function ProjectShowcase({
 
       rows.forEach((rowEl) => {
         const rect = rowEl.getBoundingClientRect();
-        // Skip rows completely outside viewport bounds for crisp performance
         if (rect.bottom < -220 || rect.top > viewH + 220) return;
 
         const elCenter = rect.top + rect.height * 0.5;
-        // Normalized vertical offset (-1 top edge, 0 center, +1 bottom edge)
         const norm = Math.max(-1.15, Math.min(1.15, (elCenter - viewCenter) / (viewH * 0.65)));
         const absNorm = Math.abs(norm);
 
-        // Keep center reading zone crisp & flat; apply gentle concave arc only near top/bottom edges
         const edgeFactor = Math.max(0, absNorm - 0.32) / 0.83;
         const smoothEdge = edgeFactor * edgeFactor * (3 - 2 * edgeFactor);
 
@@ -462,10 +495,29 @@ export default function ProjectShowcase({
         rowEl.style.transform = `perspective(1600px) translate3d(0, ${translateY.toFixed(1)}px, 0) rotateX(${rotateX.toFixed(2)}deg) scale(${scale.toFixed(4)})`;
         rowEl.style.opacity = opacity.toFixed(3);
       });
+
+      if (Math.abs(rawVel) > 0.05 || Math.abs(smoothVel) > 0.05) {
+        rafId = requestAnimationFrame(applyRowCurve);
+      } else {
+        rafId = 0;
+      }
     };
 
-    rafId = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(rafId);
+    const kickLoop = () => {
+      if (!rafId) {
+        rafId = requestAnimationFrame(applyRowCurve);
+      }
+    };
+
+    // Apply once on mount & whenever user scrolls or resizes
+    kickLoop();
+    root.addEventListener('scroll', kickLoop, { passive: true });
+    window.addEventListener('resize', kickLoop, { passive: true });
+    return () => {
+      if (rafId) cancelAnimationFrame(rafId);
+      root.removeEventListener('scroll', kickLoop);
+      window.removeEventListener('resize', kickLoop);
+    };
   }, [projects]);
 
   // Keyboard navigation for Lightbox (Esc, ArrowLeft, ArrowRight)
@@ -753,6 +805,7 @@ export default function ProjectShowcase({
                             >
                               <BentoTileCard
                                 tile={tile || { title: proj.title }}
+                                priority={proj.slug === activeProject?.slug}
                                 onDetectedRatio={(ratio) => {
                                   setDetectedRatios((prev) =>
                                     prev[key] && Math.abs(prev[key] - ratio) < 0.01

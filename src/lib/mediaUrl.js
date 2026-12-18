@@ -12,7 +12,9 @@ export function parseMediaUrl(rawUrl, explicitMediaType, fallbackThumb = '') {
     url.match(/drive\.usercontent\.google\.com\/download\?.*id=([a-zA-Z0-9_-]+)/);
   if (driveMatch) {
     const id = driveMatch[1];
-    const thumb = `https://lh3.googleusercontent.com/d/${id}`;
+    // Sized Google Drive endpoints load 5-15x faster than raw multi-MB originals
+    const fullImg = `https://lh3.googleusercontent.com/d/${id}=w1200`;
+    const thumb = `https://lh3.googleusercontent.com/d/${id}=w600`;
     if (explicitMediaType === 'video') {
       return {
         type: 'video',
@@ -27,7 +29,7 @@ export function parseMediaUrl(rawUrl, explicitMediaType, fallbackThumb = '') {
     return {
       type: 'image',
       provider: 'gdrive',
-      url: thumb,
+      url: fullImg,
       embedUrl: `https://drive.google.com/file/d/${id}/preview`,
       thumbnailUrl: thumb
     };
