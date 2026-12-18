@@ -400,7 +400,7 @@ export default function ProjectShowcase({
     return () => observer.disconnect();
   }, [projects, activeSlug, onSelectSlug]);
 
-  // 60fps Inverted (Concave) 3D Curve Scroll Animation across the Projects feed
+  // 60fps Silky Per-Row Editorial Scroll Curve Animation across the Projects feed
   useEffect(() => {
     const root = scrollRef.current;
     if (!root) return;
@@ -415,29 +415,35 @@ export default function ProjectShowcase({
       const rawVel = currentTop - lastScrollTop;
       lastScrollTop = currentTop;
 
-      // Spring-damped velocity for fluid inverted-curve momentum
-      smoothVel = smoothVel * 0.84 + rawVel * 0.16;
-      const velBend = Math.max(-10, Math.min(10, -smoothVel * 0.18));
+      // Soft spring-damped velocity for subtle fluid momentum
+      smoothVel = smoothVel * 0.88 + rawVel * 0.12;
+      const velTilt = Math.max(-3.2, Math.min(3.2, -smoothVel * 0.045));
 
       const viewH = root.clientHeight || window.innerHeight;
       const viewCenter = viewH * 0.5;
+      const rows = root.querySelectorAll('.justified-row');
 
-      Object.values(sectionRefs.current).forEach((el) => {
-        if (!el) return;
-        const rect = el.getBoundingClientRect();
+      rows.forEach((rowEl) => {
+        const rect = rowEl.getBoundingClientRect();
+        // Skip rows completely outside viewport bounds for crisp performance
+        if (rect.bottom < -220 || rect.top > viewH + 220) return;
+
         const elCenter = rect.top + rect.height * 0.5;
-        // Normalized vertical offset from screen center (-1 top, 0 center, +1 bottom)
-        const norm = Math.max(-1.25, Math.min(1.25, (elCenter - viewCenter) / viewH));
+        // Normalized vertical offset (-1 top edge, 0 center, +1 bottom edge)
+        const norm = Math.max(-1.15, Math.min(1.15, (elCenter - viewCenter) / (viewH * 0.65)));
         const absNorm = Math.abs(norm);
 
-        // Inverted (concave) curve: top leans inward/down, bottom leans inward/up like a curved IMAX arc
-        const invertedRotateX = norm * 19 + velBend;
-        const depthZ = absNorm * absNorm * 65; // curves inward along concave arc
-        const scale = 1 - Math.min(0.06, absNorm * absNorm * 0.045);
-        const opacity = Math.max(0.45, 1 - Math.max(0, absNorm - 0.6) * 0.65);
+        // Keep center reading zone crisp & flat; apply gentle concave arc only near top/bottom edges
+        const edgeFactor = Math.max(0, absNorm - 0.32) / 0.83;
+        const smoothEdge = edgeFactor * edgeFactor * (3 - 2 * edgeFactor);
 
-        el.style.transform = `perspective(1200px) translateZ(${depthZ.toFixed(1)}px) rotateX(${invertedRotateX.toFixed(2)}deg) scale(${scale.toFixed(4)})`;
-        el.style.opacity = opacity.toFixed(3);
+        const rotateX = Math.sign(norm) * smoothEdge * 6.5 + velTilt * (0.4 + 0.6 * smoothEdge);
+        const translateY = Math.sign(norm) * smoothEdge * 14;
+        const scale = 1 - smoothEdge * 0.035;
+        const opacity = Math.max(0.55, 1 - smoothEdge * 0.42);
+
+        rowEl.style.transform = `perspective(1600px) translate3d(0, ${translateY.toFixed(1)}px, 0) rotateX(${rotateX.toFixed(2)}deg) scale(${scale.toFixed(4)})`;
+        rowEl.style.opacity = opacity.toFixed(3);
       });
     };
 
@@ -680,7 +686,7 @@ export default function ProjectShowcase({
                 ref={(el) => {
                   sectionRefs.current[proj.slug] = el;
                 }}
-                className="scroll-mt-24 will-change-transform"
+                className="scroll-mt-24"
               >
                 {/* Zero-Crop Justified Auto-Fit Editorial Grid */}
                 <div className="flex flex-col gap-3 md:gap-4">
@@ -691,7 +697,7 @@ export default function ProjectShowcase({
                     return (
                       <div
                         key={`${proj.id}-row-${rowIdx}`}
-                        className="justified-row flex flex-col gap-3 sm:flex-row md:gap-4"
+                        className="justified-row flex origin-center flex-col gap-3 will-change-transform sm:flex-row md:gap-4"
                         style={{ '--row-max-w': partialMaxWidth }}
                       >
                         {row.items.map(({ tile, idx, ratioInfo }) => {
