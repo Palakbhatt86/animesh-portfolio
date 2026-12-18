@@ -114,7 +114,7 @@ export default function GlobeCanvas({ projects, dimmed, onSelectProject }) {
     const gridGroup = new THREE.Group();
     scene.add(gridGroup);
 
-    const GRID_STEP = 1.18; // Equal height & width -> true 1:1 square wireframe boxes
+    const GRID_STEP = 1.46; // Equal height & width -> larger true 1:1 square wireframe boxes
     const MAX_ARC_X = 34;
     const MAX_ARC_Z = 28;
     const vLines = [];
