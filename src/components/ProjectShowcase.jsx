@@ -117,6 +117,52 @@ function AutoPlayVideo({ parsed, title, isModal, onDetectedRatio }) {
   );
 }
 
+function ResilientImage({ parsed, alt, isModal, priority, onDetectedRatio }) {
+  const candidates = [parsed.url, ...(parsed.fallbackUrls || [])].filter(Boolean);
+  const [attempt, setAttempt] = useState(0);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    setAttempt(0);
+    setFailed(false);
+  }, [parsed.url]);
+
+  const currentSrc = candidates[Math.min(attempt, candidates.length - 1)] || parsed.url;
+
+  return (
+    <img
+      src={currentSrc}
+      alt={alt}
+      referrerPolicy="no-referrer"
+      loading={priority || isModal ? 'eager' : 'lazy'}
+      decoding="async"
+      fetchPriority={priority || isModal ? 'high' : 'low'}
+      onLoad={(e) => {
+        setFailed(false);
+        const img = e.currentTarget;
+        if (onDetectedRatio && img.naturalWidth && img.naturalHeight) {
+          onDetectedRatio(img.naturalWidth / img.naturalHeight);
+        }
+      }}
+      onError={() => {
+        if (attempt + 1 < candidates.length) {
+          const delay = 450 * (attempt + 1);
+          setTimeout(() => setAttempt((a) => a + 1), delay);
+        } else if (!failed) {
+          setFailed(true);
+          // Final staggered retry of primary URL in case of Google Drive 429 burst limit
+          setTimeout(() => {
+            setAttempt(0);
+          }, 1800);
+        }
+      }}
+      className={`relative z-10 h-full w-full transition-transform duration-500 ${
+        isModal ? 'object-contain bg-black/40' : 'object-contain group-hover:scale-[1.02]'
+      }`}
+    />
+  );
+}
+
 function BentoTileCard({ tile, onClick, onHover, onLeave, onDetectedRatio, isModal = false, priority = false }) {
   const bg = tile.bg || '#221f1f';
   const accent = tile.accent || '#ff3831';
@@ -181,21 +227,12 @@ function BentoTileCard({ tile, onClick, onHover, onLeave, onDetectedRatio, isMod
             onDetectedRatio={onDetectedRatio}
           />
         ) : (
-          <img
-            src={parsed.url}
+          <ResilientImage
+            parsed={parsed}
             alt={tile.title || 'Project visual'}
-            loading={priority || isModal ? 'eager' : 'lazy'}
-            decoding="async"
-            fetchPriority={priority || isModal ? 'high' : 'low'}
-            onLoad={(e) => {
-              const img = e.currentTarget;
-              if (onDetectedRatio && img.naturalWidth && img.naturalHeight) {
-                onDetectedRatio(img.naturalWidth / img.naturalHeight);
-              }
-            }}
-            className={`relative z-10 h-full w-full transition-transform duration-500 ${
-              isModal ? 'object-contain bg-black/40' : 'object-contain group-hover:scale-[1.02]'
-            }`}
+            isModal={isModal}
+            priority={priority}
+            onDetectedRatio={onDetectedRatio}
           />
         )}
         {!isModal && (
@@ -805,7 +842,7 @@ export default function ProjectShowcase({
                             >
                               <BentoTileCard
                                 tile={tile || { title: proj.title }}
-                                priority={proj.slug === activeProject?.slug}
+                                priority={proj.slug === activeProject?.slug && idx < 6}
                                 onDetectedRatio={(ratio) => {
                                   setDetectedRatios((prev) =>
                                     prev[key] && Math.abs(prev[key] - ratio) < 0.01

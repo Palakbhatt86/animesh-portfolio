@@ -30,6 +30,11 @@ export function parseMediaUrl(rawUrl, explicitMediaType, fallbackThumb = '') {
       type: 'image',
       provider: 'gdrive',
       url: fullImg,
+      fallbackUrls: [
+        `https://drive.google.com/thumbnail?id=${id}&sz=w1200`,
+        `https://lh3.googleusercontent.com/d/${id}`,
+        `https://drive.usercontent.google.com/download?id=${id}&export=view`
+      ],
       embedUrl: `https://drive.google.com/file/d/${id}/preview`,
       thumbnailUrl: thumb
     };

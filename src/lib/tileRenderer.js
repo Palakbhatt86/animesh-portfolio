@@ -373,11 +373,22 @@ export function createClusterCanvas(project, onTextureUpdate) {
     } else if (parsed.thumbnailUrl || parsed.type === 'image') {
       const img = new Image();
       img.crossOrigin = 'anonymous';
+      img.referrerPolicy = 'no-referrer';
       img.decoding = 'async';
+      let retryStep = 0;
       img.onload = () => {
         loadedMedia[i] = img;
         renderAll(loadedMedia);
         if (onTextureUpdate) onTextureUpdate();
+      };
+      img.onerror = () => {
+        const fallbacks = parsed.fallbackUrls || [];
+        if (retryStep < fallbacks.length) {
+          const nextUrl = fallbacks[retryStep++];
+          setTimeout(() => {
+            img.src = nextUrl;
+          }, 500 * retryStep);
+        }
       };
       img.src = parsed.thumbnailUrl || parsed.url;
     }
