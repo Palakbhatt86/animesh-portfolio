@@ -374,31 +374,48 @@ export default function ProjectShowcase({
     }
   }, []);
 
-  // Scroll-sync active project via IntersectionObserver
+  const activeSlugRef = useRef(activeSlug);
+  activeSlugRef.current = activeSlug;
+
+  // Scroll-sync active project dropdown reliably for projects of ANY height
   useEffect(() => {
     const root = scrollRef.current;
-    if (!root) return;
+    if (!root || projects.length === 0) return;
 
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            const slug = entry.target.getAttribute('data-slug');
-            if (slug && slug !== activeSlug) {
-              onSelectSlug(slug);
-            }
-          }
-        });
-      },
-      { root, threshold: 0.48 }
-    );
+    let rafPending = false;
+    const syncActiveFromScroll = () => {
+      rafPending = false;
+      const rootRect = root.getBoundingClientRect();
+      // Anchor line right below the floating top navbar (28% down the viewport)
+      const anchorY = rootRect.top + Math.min(260, rootRect.height * 0.3);
 
-    Object.values(sectionRefs.current).forEach((el) => {
-      if (el) observer.observe(el);
-    });
+      let matchedSlug = projects[0]?.slug;
+      for (const proj of projects) {
+        const el = sectionRefs.current[proj.slug];
+        if (!el) continue;
+        const rect = el.getBoundingClientRect();
+        if (rect.top <= anchorY) {
+          matchedSlug = proj.slug;
+          if (rect.bottom > anchorY) break;
+        }
+      }
 
-    return () => observer.disconnect();
-  }, [projects, activeSlug, onSelectSlug]);
+      if (matchedSlug && matchedSlug !== activeSlugRef.current) {
+        activeSlugRef.current = matchedSlug;
+        onSelectSlug(matchedSlug);
+      }
+    };
+
+    const onScroll = () => {
+      if (!rafPending) {
+        rafPending = true;
+        requestAnimationFrame(syncActiveFromScroll);
+      }
+    };
+
+    root.addEventListener('scroll', onScroll, { passive: true });
+    return () => root.removeEventListener('scroll', onScroll);
+  }, [projects, onSelectSlug]);
 
   // 60fps Silky Per-Row Editorial Scroll Curve Animation across the Projects feed
   useEffect(() => {
