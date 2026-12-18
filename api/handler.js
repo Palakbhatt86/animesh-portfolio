@@ -239,6 +239,18 @@ function sendJson(res, status, payload) {
 }
 
 function readBody(req) {
+  if (req.body !== undefined && req.body !== null) {
+    if (typeof req.body === 'object' && !Buffer.isBuffer(req.body)) {
+      return Promise.resolve(req.body);
+    }
+    const text = Buffer.isBuffer(req.body) ? req.body.toString('utf-8') : String(req.body);
+    if (!text) return Promise.resolve({});
+    try {
+      return Promise.resolve(JSON.parse(text));
+    } catch {
+      return Promise.reject(new Error('Invalid JSON body'));
+    }
+  }
   if (typeof req.rawBody === 'string') {
     if (!req.rawBody) return Promise.resolve({});
     try {
