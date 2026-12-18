@@ -218,9 +218,9 @@ function computeJustifiedRects(tileList, loadedMedia, width, height, gap) {
 }
 
 export function createClusterCanvas(project, onTextureUpdate) {
-  // Crisp 2:1 cluster resolution (768 x 384) — 44% fewer pixels for fast WebGL texture uploads
+  // Exact 3:2 cluster resolution (768 x 512) matching 3x2 square wireframe tiles so cards fill edge-to-edge without extra side margins
   const width = 768;
-  const height = 384;
+  const height = 512;
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;

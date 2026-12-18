@@ -192,14 +192,14 @@ export default function GlobeCanvas({ projects, dimmed, onSelectProject }) {
     const textures = clusterEntries.map((e) => e.texture);
 
     // Exact grid-locked 7 x 7 infinite toroidal layout on true 1:1 square wireframe boxes:
-    // Each project grid covers EXACTLY 4 square tiles wide x 2 square tiles tall,
-    // with EXACTLY 2 square tiles of space horizontally and 2 square tiles below between each grid.
+    // Each project grid covers EXACTLY 3 square tiles wide x 2 square tiles tall (3:2),
+    // with EXACTLY 2 square tiles of space column-wise AND 2 square tiles row-wise.
     const COLS = 7;
     const ROWS = 7;
-    const CLUSTER_W = 4 * GRID_STEP; // 4 square tiles wide
+    const CLUSTER_W = 3 * GRID_STEP; // 3 square tiles wide (eliminates side margins)
     const CLUSTER_H = 2 * GRID_STEP; // 2 square tiles tall
-    const CELL_W = 6 * GRID_STEP;    // 4 grid + 2 square tiles space
-    const CELL_H = 4 * GRID_STEP;    // 2 grid + 2 square tiles space below
+    const CELL_W = 5 * GRID_STEP;    // 3 grid + 2 square tiles column-wise space
+    const CELL_H = 4 * GRID_STEP;    // 2 grid + 2 square tiles row-wise space
     const SPAN_W = COLS * CELL_W;
     const SPAN_H = ROWS * CELL_H;
 
@@ -226,7 +226,7 @@ export default function GlobeCanvas({ projects, dimmed, onSelectProject }) {
           mesh.frustumCulled = false;
           mesh.userData = {
             project: proj,
-            baseU: (c - (COLS - 1) / 2) * CELL_W,
+            baseU: (c - (COLS - 1) / 2) * CELL_W + 0.5 * GRID_STEP,
             baseV: (r - (ROWS - 1) / 2) * CELL_H,
             hoverScale: 1
           };
