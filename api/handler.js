@@ -192,6 +192,14 @@ const DEFAULT_PROFILE = {
   behance: 'https://www.behance.net/animeshk',
   behanceDisplay: 'www.behance.net/animeshk',
   location: 'Mumbai, India',
+  projectScopes: [
+    'Motion Graphics & Promotional Reels',
+    'Video Editing & Post-Production',
+    'Brand Identity & Social Media Creatives',
+    'AI-Powered Visual Campaign',
+    'Product Retouching & Catalogues',
+    'Full Retainer / Ongoing Collaboration'
+  ],
   tickerItems: [
     'SENIOR MOTION GRAPHIC DESIGNER AT PURPLE FOX LEISURE',
     '4+ YEARS IN MOTION DESIGN & VISUAL COMMUNICATION',
@@ -321,7 +329,8 @@ export async function handleApiRequest(req, res) {
 
       if (pool) {
         try {
-          const [projRes, expRes, skillsRes, inqRes, trashProj, trashExp, trashSkills, trashInq] = await Promise.all([
+          const [siteRes, projRes, expRes, skillsRes, inqRes, trashProj, trashExp, trashSkills, trashInq] = await Promise.all([
+            pool.query('SELECT profile, education FROM public.site_settings WHERE id = $1', ['primary']).catch(() => ({ rows: [] })),
             pool.query('SELECT id, slug, title, category, client, year, description, accent, tiles FROM public.projects WHERE deleted_at IS NULL ORDER BY sort_order ASC, created_at DESC'),
             pool.query('SELECT id, role, company, period, bullets FROM public.experience WHERE deleted_at IS NULL ORDER BY sort_order ASC, created_at DESC'),
             pool.query('SELECT id, name, category, level FROM public.skills WHERE deleted_at IS NULL ORDER BY sort_order ASC, created_at ASC'),
@@ -342,9 +351,13 @@ export async function handleApiRequest(req, res) {
               : Promise.resolve({ rows: [] })
           ]);
 
+          const dbSite = siteRes.rows?.[0];
+          const liveProfile = dbSite?.profile ? { ...profile, ...dbSite.profile } : profile;
+          const liveEducation = Array.isArray(dbSite?.education) && dbSite.education.length > 0 ? dbSite.education : education;
+
           return sendJson(res, 200, {
-            profile,
-            education,
+            profile: liveProfile,
+            education: liveEducation,
             projects: projRes.rows,
             experience: expRes.rows,
             skills: skillsRes.rows,
@@ -362,14 +375,17 @@ export async function handleApiRequest(req, res) {
       }
 
       if (supabase) {
-        const [p, e, s] = await Promise.all([
+        const [site, p, e, s] = await Promise.all([
+          supabase.from('site_settings').select('profile,education').eq('id', 'primary').maybeSingle(),
           supabase.from('projects').select('id,slug,title,category,client,year,description,accent,tiles').is('deleted_at', null).order('sort_order', { ascending: true }),
           supabase.from('experience').select('id,role,company,period,bullets').is('deleted_at', null).order('sort_order', { ascending: true }),
           supabase.from('skills').select('id,name,category,level').is('deleted_at', null).order('sort_order', { ascending: true })
         ]);
+        const liveProfile = site?.data?.profile ? { ...profile, ...site.data.profile } : profile;
+        const liveEducation = Array.isArray(site?.data?.education) && site.data.education.length > 0 ? site.data.education : education;
         return sendJson(res, 200, {
-          profile,
-          education,
+          profile: liveProfile,
+          education: liveEducation,
           projects: p.data || [],
           experience: e.data || [],
           skills: s.data || [],
@@ -464,6 +480,39 @@ export async function handleApiRequest(req, res) {
       await writeAdminConfig(updatedCfg, pool);
       const token = signToken(updatedCfg.username, updatedCfg.tokenSecret);
       return sendJson(res, 200, { ok: true, token, username: updatedCfg.username });
+    }
+
+    // SITE PROFILE & EDUCATION UPDATE -> Supabase public.site_settings
+    if (pathname === '/api/profile' && method === 'PUT') {
+      const body = await readBody(req);
+      const nextProfile = {
+        ...DEFAULT_PROFILE,
+        ...(body.profile || {})
+      };
+      const nextEducation = Array.isArray(body.education) ? body.education : DEFAULT_EDUCATION;
+
+      if (pool) {
+        await pool.query(
+          `INSERT INTO public.site_settings (id, profile, education, updated_at)
+           VALUES ('primary', $1::jsonb, $2::jsonb, now())
+           ON CONFLICT (id) DO UPDATE
+           SET profile = EXCLUDED.profile, education = EXCLUDED.education, updated_at = now()`,
+          [JSON.stringify(nextProfile), JSON.stringify(nextEducation)]
+        );
+      }
+
+      try {
+        if (fs.existsSync(DATA_PATH)) {
+          const raw = JSON.parse(fs.readFileSync(DATA_PATH, 'utf-8'));
+          raw.profile = nextProfile;
+          raw.education = nextEducation;
+          fs.writeFileSync(DATA_PATH, JSON.stringify(raw, null, 2), 'utf-8');
+        }
+      } catch {
+        // Read-only serverless filesystem
+      }
+
+      return sendJson(res, 200, { profile: nextProfile, education: nextEducation });
     }
 
     // PROJECTS CRUD -> Supabase public.projects

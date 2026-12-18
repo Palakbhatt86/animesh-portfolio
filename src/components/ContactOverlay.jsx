@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ChevronDown, CheckCircle2, Check } from 'lucide-react';
 
-const PROJECT_SCOPES = [
+const DEFAULT_PROJECT_SCOPES = [
   'Motion Graphics & Promotional Reels',
   'Video Editing & Post-Production',
   'Brand Identity & Social Media Creatives',
@@ -34,6 +34,10 @@ function WireframeGlobeDecoration() {
 const WEB3FORMS_ACCESS_KEY = 'b7741030-762a-40fa-a61b-cc9b86896469';
 
 export default function ContactOverlay({ profile, onSubmitted }) {
+  const projectScopes =
+    Array.isArray(profile?.projectScopes) && profile.projectScopes.length > 0
+      ? profile.projectScopes
+      : DEFAULT_PROJECT_SCOPES;
   const [form, setForm] = useState({
     name: '',
     email: '',
@@ -249,7 +253,7 @@ export default function ContactOverlay({ profile, onSubmitted }) {
                     role="listbox"
                     className="glass-dropdown animate-fade-fast absolute left-0 right-0 top-[calc(100%+8px)] z-40 space-y-1 rounded-[20px] p-2"
                   >
-                    {PROJECT_SCOPES.map((scope) => {
+                    {projectScopes.map((scope) => {
                       const selected = form.budget === scope;
                       return (
                         <li key={scope}>
