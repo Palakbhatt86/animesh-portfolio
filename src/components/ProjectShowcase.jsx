@@ -676,8 +676,8 @@ export default function ProjectShowcase({
             </div>
           </div>
         ) : (
-        <div className="mx-auto max-w-[1340px] space-y-28 md:space-y-40">
-          {projects.map((proj) => {
+        <div className="mx-auto max-w-[1340px] space-y-24 md:space-y-32">
+          {projects.map((proj, projIdx) => {
             const tiles = proj.tiles || [];
             return (
               <article
@@ -686,8 +686,27 @@ export default function ProjectShowcase({
                 ref={(el) => {
                   sectionRefs.current[proj.slug] = el;
                 }}
-                className="scroll-mt-24"
+                className="scroll-mt-28"
               >
+                {/* Project Folder Main Title Header */}
+                <div className="mb-5 flex flex-wrap items-end justify-between gap-3 border-b border-white/12 pb-3.5 md:mb-6">
+                  <div>
+                    <span className="font-mono-ui text-[10px] font-medium uppercase tracking-[0.18em] text-[#ff3831]">
+                      {String(projIdx + 1).padStart(2, '0')} / {proj.category || 'PROJECT'}
+                    </span>
+                    <h2 className="mt-1 font-display text-[34px] uppercase leading-none tracking-tight text-[#fffddb] md:text-[46px]">
+                      {proj.title}
+                    </h2>
+                  </div>
+                  <div className="flex items-center gap-3 font-mono-ui text-[10.5px] uppercase tracking-[0.14em] text-[#fffddb]/50">
+                    {proj.client && <span>{proj.client}</span>}
+                    {proj.client && proj.year && <span className="text-[#fffddb]/25">•</span>}
+                    {proj.year && <span>{proj.year}</span>}
+                    <span className="text-[#fffddb]/25">•</span>
+                    <span>{tiles.length} {tiles.length === 1 ? 'Creative' : 'Creatives'}</span>
+                  </div>
+                </div>
+
                 {/* Zero-Crop Justified Auto-Fit Editorial Grid */}
                 <div className="flex flex-col gap-3 md:gap-4">
                   {buildJustifiedRows(proj.id, tiles).map((row, rowIdx) => {
