@@ -194,10 +194,13 @@ export default function GlobeCanvas({ projects, dimmed, onSelectProject }) {
     scene.add(clusterGroup);
 
     if (safeProjects.length > 0) {
-      let count = 0;
+      const n = safeProjects.length;
+      const gcd = (a, b) => (b === 0 ? a : gcd(b, a % b));
+      // Pick a row stride coprime to project count so every column & row cycles through ALL distinct projects
+      const rowShift = [2, 3, 5, 4, 7, 1].find((s) => s < n && gcd(s, n) === 1) || 1;
       for (let r = 0; r < ROWS; r++) {
         for (let c = 0; c < COLS; c++) {
-          const projIndex = count % safeProjects.length;
+          const projIndex = (c + r * rowShift) % n;
           const proj = safeProjects[projIndex];
           const geom = buildCurvedTileGeometry(CLUSTER_W, CLUSTER_H, 16, 8);
           const mat = new THREE.MeshBasicMaterial({
@@ -215,7 +218,6 @@ export default function GlobeCanvas({ projects, dimmed, onSelectProject }) {
           };
           clusterGroup.add(mesh);
           clusterMeshes.push(mesh);
-          count++;
         }
       }
     }
